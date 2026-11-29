@@ -95,9 +95,12 @@ def main() -> int:
             for nome, opcoes in CONFIGS:
                 lim = limite * 2 if "ótimo" in nome else limite
                 inicio = time.perf_counter()
-                subprocess.run([sys.executable, driver, "--overall-time-limit", str(lim),
-                                "--plan-file", str(pasta / "plano"), *opcoes, dominio, problema],
-                               cwd=pasta, capture_output=True)
+                # No Windows o limite e controlado por _executar (veja fastdownward.py).
+                limite_driver = (["--overall-time-limit", str(lim)]
+                                 if fastdownward._LIMITE_PELO_DRIVER else [])
+                fastdownward._executar([sys.executable, driver, *limite_driver,
+                                        "--plan-file", str(pasta / "plano"), *opcoes,
+                                        dominio, problema], pasta, lim)
                 segundos = time.perf_counter() - inicio
                 arquivo = fastdownward._ultimo_plano(pasta)
                 if arquivo is None:

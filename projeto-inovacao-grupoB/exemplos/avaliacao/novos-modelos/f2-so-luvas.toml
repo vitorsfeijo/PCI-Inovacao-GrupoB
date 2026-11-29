@@ -1,0 +1,15 @@
+# Controle do F2: so calcar luvas, sem alternativa.
+
+[[recurso]]
+nome = "luvas-nitrilo"
+capacidade = 2
+custo_reposicao = 3
+texto = "pares de luvas"
+
+[[preparo]]
+nome = "calcar-luvas-nitrilo"
+estado = "luvas-nitrilo-calcadas"
+consome = "luvas-nitrilo"
+custo = 1
+exigido_antes_de = ["glicemia"]
+texto = "Calçar luvas"

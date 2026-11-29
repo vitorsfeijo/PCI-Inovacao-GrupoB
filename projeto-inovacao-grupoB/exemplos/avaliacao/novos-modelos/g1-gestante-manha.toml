@@ -1,0 +1,6 @@
+# G1 [SINTETICA] Gestantes (coluna gestante) so podem ser visitadas de manha.
+
+[[periodo]]
+nome = "gestantes-pela-manha"
+marca = "gestante"
+turnos = ["manha"]

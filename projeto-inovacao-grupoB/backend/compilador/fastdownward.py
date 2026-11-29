@@ -42,6 +42,37 @@ PRIMEIRO = "lama-first"          # LAMA: para no primeiro plano
 # Codigos de saida do Fast Downward (driver/returncodes.py).
 _SEM_SOLUCAO_PROVADO = {10, 11}  # tradutor ou busca provaram que nao ha plano
 _SEM_SOLUCAO_INCOMPLETO = {12}   # busca incompleta esgotou sem achar
+_NAO_SUPORTADO = {34, 37}        # recurso nao suportado (busca ou driver)
+
+# No Windows o driver do Fast Downward nao aceita --overall-time-limit (sai com
+# o codigo 37, "Setting time limits is not supported on your platform", sem
+# rodar a busca). La o limite e controlado aqui: o processo e encerrado junto
+# com os filhos (tradutor e busca) quando o tempo acaba.
+_LIMITE_PELO_DRIVER = sys.platform != "win32"
+
+
+def _encerrar_arvore(processo: subprocess.Popen) -> None:
+    """Encerra o processo e os filhos que ele abriu (tradutor, busca)."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/PID", str(processo.pid), "/T", "/F"],
+                       capture_output=True)
+    else:
+        processo.kill()
+    processo.wait()
+
+
+def _executar(comando: list[str], pasta: Path, limite: int) -> int | None:
+    """Roda o driver e devolve o codigo de saida, ou None se o tempo acabou."""
+    espera = limite + 60 if _LIMITE_PELO_DRIVER else limite
+    processo = subprocess.Popen(comando, cwd=pasta, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
+    try:
+        processo.communicate(timeout=espera)
+    except subprocess.TimeoutExpired:
+        _encerrar_arvore(processo)
+        processo.communicate()
+        return None
+    return processo.returncode
 
 
 def driver() -> Path | None:
@@ -116,17 +147,12 @@ def resolver(caminho_dominio: str, caminho_problema: str, tarefa, *,
     with tempfile.TemporaryDirectory() as pasta_temporaria:
         pasta = Path(pasta_temporaria)
         comando = [sys.executable, str(caminho_driver),
-                   "--overall-time-limit", str(limite),
+                   *(["--overall-time-limit", str(limite)] if _LIMITE_PELO_DRIVER else []),
                    "--plan-file", str(pasta / "plano"),
                    "--alias", configuracao,
                    str(Path(caminho_dominio).resolve()),
                    str(Path(caminho_problema).resolve())]
-        try:
-            execucao = subprocess.run(comando, cwd=pasta, capture_output=True, text=True,
-                                      timeout=limite + 60)
-            codigo = execucao.returncode
-        except subprocess.TimeoutExpired:
-            codigo = None
+        codigo = _executar(comando, pasta, limite)
         arquivo = _ultimo_plano(pasta)
         plano = _ler_plano(arquivo) if arquivo else []
     segundos = time.perf_counter() - inicio
@@ -141,6 +167,9 @@ def resolver(caminho_dominio: str, caminho_problema: str, tarefa, *,
         motivo = "espaco de estados exaurido: problema sem solucao (Fast Downward)"
     elif codigo in _SEM_SOLUCAO_INCOMPLETO:
         motivo = "limite: a busca incompleta do Fast Downward terminou sem plano"
+    elif codigo in _NAO_SUPORTADO:
+        raise RuntimeError(f"o Fast Downward recusou a execução nesta plataforma "
+                           f"(código {codigo}); a busca não chegou a rodar")
     else:
         motivo = f"timeout de {limite}s (Fast Downward, código {codigo})"
     return Resultado(False, [], 0, 0, 0, segundos, motivo)

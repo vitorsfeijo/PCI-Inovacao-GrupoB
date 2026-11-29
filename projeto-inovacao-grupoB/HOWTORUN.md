@@ -434,6 +434,7 @@ janela) e também são pulados sem eles; outro navegador pode ser indicado com
 | `python acs.py qualidade` | qualidade dos planos: configurações do FD × janelas (precisa do FD; `--rapido`) | ~40 min |
 | `python acs.py roteiros ROTEIRO PLANILHA r1 ...` | confere um roteiro contra o esperado de cada regra da avaliação | segundos |
 | `python acs.py conferir-teste SESSAO.toml --tarefa t1` | confere uma regra do teste com usuário contra o gabarito | segundos |
+| `python acs.py novos-modelos` | medições da alternativa e do período: esforço, propriedades do turno ótimo, restrição de turno e tempo; grava [`exemplos/avaliacao/novos-modelos/resultados.md`](exemplos/avaliacao/novos-modelos/) (precisa do FD) | ~5 min |
 | `python acs.py traducao` | tradução de regras pelo modelo de linguagem; grava [`exemplos/avaliacao/traducao/resultados.md`](exemplos/avaliacao/traducao/) (precisa do provedor configurado, como na aba Regras) | ~3 min |
 
 **Tradução por modelo de linguagem (hipótese H5).** Os 12 casos ficam em

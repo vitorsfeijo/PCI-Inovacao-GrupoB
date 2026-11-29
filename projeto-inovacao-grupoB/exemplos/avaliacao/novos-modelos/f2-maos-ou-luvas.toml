@@ -1,0 +1,35 @@
+# F2 [SINTETICA] Antes da glicemia, higienizar as maos (gasta alcool) OU calcar
+# luvas (gasta luvas). Estoques escassos de proposito: 3 doses de alcool e 2
+# pares de luvas para as 5 glicemias da planilha de avaliacao. Com um so
+# preparo, o ACS precisa voltar a UBS; alternando, nao.
+
+[[recurso]]
+nome = "alcool"
+capacidade = 3
+custo_reposicao = 3
+texto = "doses de álcool"
+
+[[recurso]]
+nome = "luvas-nitrilo"
+capacidade = 2
+custo_reposicao = 3
+texto = "pares de luvas"
+
+[[preparo]]
+nome = "higienizar-maos"
+estado = "maos-higienizadas"
+consome = "alcool"
+custo = 1
+texto = "Higienizar as mãos"
+
+[[preparo]]
+nome = "calcar-luvas-nitrilo"
+estado = "luvas-nitrilo-calcadas"
+consome = "luvas-nitrilo"
+custo = 1
+texto = "Calçar luvas"
+
+[[alternativa]]
+nome = "protecao-na-glicemia"
+preparos = ["higienizar-maos", "calcar-luvas-nitrilo"]
+antes_de = ["glicemia"]

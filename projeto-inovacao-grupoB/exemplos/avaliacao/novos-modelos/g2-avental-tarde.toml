@@ -1,0 +1,7 @@
+# G2 [SINTETICA] Pacientes acamados (coluna exige_avental) so podem ser
+# visitados a tarde.
+
+[[periodo]]
+nome = "acamados-a-tarde"
+marca = "exige-avental"
+turnos = ["tarde"]
