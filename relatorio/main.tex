@@ -15,6 +15,7 @@
 \usepackage[most]{tcolorbox}
 \usepackage{hyperref}
 \usepackage{soulutf8}
+\usepackage{subcaption}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 
@@ -149,7 +150,7 @@ Como dados clínicos reais são sensíveis, usou-se uma planilha sintética de 1
 \section{Desenvolvimento e Implementação da Solução}
 
 \subsection{Modelagem Computacional e Arquitetura}
-O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; um estado é um conjunto imutável desses inteiros, e cada ação instanciada guarda precondições, adições e remoções como conjuntos. Estoques viram níveis discretos, mantendo o domínio em STRIPS~\cite{fikes} sem números. O período age antes da busca: os pacientes são distribuídos entre manhã e tarde, e cada turno vira um problema próprio.
+O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; estados e precondições, adições e remoções das ações são conjuntos imutáveis desses inteiros. Estoques viram níveis discretos, mantendo o domínio em STRIPS~\cite{fikes} sem números. O período age antes da busca: os pacientes são distribuídos entre manhã e tarde, e cada turno vira um problema próprio. A interface web aparece no Apêndice~\ref{ap:interface}.
 
 \subsection{Algoritmos e Análise de Custo/Complexidade}
 \begin{itemize}
@@ -419,5 +420,64 @@ python acs.py web            # interface web em http://localhost:8000
 \end{lstlisting}
 
 O \texttt{medicoes} regrava \texttt{exemplos/avaliacao/resultados.md}, de onde vêm as Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas} e a Figura~\ref{fig:poda}; o \texttt{HOWTORUN.md} detalha as opções.
+
+% ------------------------------------------------------------------------------
+\section{Interface do Artefato}
+\label{ap:interface}
+
+A interface web (\texttt{python acs.py web}) roda só no computador local e tem quatro abas: Regras, Planejar, Antes $\times$ depois e Mapa. As Figuras~\ref{fig:tela-regras} a~\ref{fig:tela-dia} mostram as telas inteiras, capturadas da versão descrita neste relatório, com regras sintéticas e a planilha de avaliação.
+
+\newcommand{\tela}[1]{\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figuras/#1}}
+
+\begin{figure}[p]
+\centering
+\tela{interface-regras.png}
+\caption{Aba Regras com as três regras sintéticas abertas e o preparo de higienização das mãos em edição: cada campo traz uma explicação e é conferido enquanto se digita.}
+\label{fig:tela-regras}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-traducao.png}
+\caption{Tradutor opcional: a descrição em português virou uma regra de período, adicionada ao rascunho para revisão, ao lado de um exemplo com alternativa e período.}
+\label{fig:tela-traducao}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-planejar.png}
+\caption{Aba Planejar: um turno de cinco pacientes com as regras da equipe. O roteiro traz o horário de chegada, as tarefas de cada visita e a passagem pela UBS para repor material.}
+\label{fig:tela-planejar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-comparar.png}
+\caption{Aba Antes $\times$ depois: o mesmo turno sem e com as regras da equipe, com as tarefas novas destacadas e o atraso que causam em cada visita.}
+\label{fig:tela-comparar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-mapa.jpg}
+\caption{Aba Mapa: a rota do turno, com a passagem pela UBS tracejada. Mapa: \copyright\ colaboradores do OpenStreetMap.}
+\label{fig:tela-mapa}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,trim=790 2176 195 330,clip]{figuras/interface-dia.png}
+    \caption{Manhã.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,trim=790 110 195 2714,clip]{figuras/interface-dia.png}
+    \caption{Tarde.}
+\end{subfigure}
+\caption{Planejamento do dia com manhã e tarde, com as regras da Figura~\ref{fig:tela-traducao}, inclusive a criada pelo tradutor: a gestante fica de manhã, os acamados à tarde, e a conferência do aparelho aparece antes de cada aferição de pressão.}
+\label{fig:tela-dia}
+\end{figure}
 
 \end{document}

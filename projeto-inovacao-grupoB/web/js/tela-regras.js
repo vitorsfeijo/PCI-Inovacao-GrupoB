@@ -108,10 +108,11 @@ export class TelaRegras {
           saida.textContent = "Os blocos adicionados pelo tradutor foram removidos.";
         };
         const detalhes = resposta.observacoes ?? [];
+        // replaceChildren escreve null como texto; so entra a lista se houver observacoes
         saida.replaceChildren(
           el("p", {}, `${ids.size} ${ids.size === 1 ? "bloco adicionado" : "blocos adicionados"} ao rascunho. Revise na lista de regras.`),
-          detalhes.length ? el("ul", { class: "lista-problemas" },
-            detalhes.map((texto) => el("li", {}, texto))) : null,
+          ...(detalhes.length ? [el("ul", { class: "lista-problemas" },
+            detalhes.map((texto) => el("li", {}, texto)))] : []),
           el("button", { class: "botao", type: "button", onclick: desfazer }, "Desfazer adição"));
       } else {
         saida.textContent = resposta.mensagem ?? resposta.problemas?.join(" · ")
