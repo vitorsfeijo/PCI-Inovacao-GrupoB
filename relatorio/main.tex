@@ -103,7 +103,7 @@
 \begin{instrucao}
 O resumo deve sintetizar o ciclo completo de P\&D (máximo de 250 palavras): (1) O problema real investigado; (2) As hipóteses centrais de solução; (3) A implementação computacional (estruturas de dados e algoritmos); e (4) A metodologia experimental, com os principais resultados e conclusões obtidas.
 \end{instrucao}
-O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) precisa conciliar a ordem das visitas, as condições da Lei 11.350/2006 e materiais finitos, repostos apenas na Unidade Básica de Saúde. Este relatório apresenta um sistema que modela essas condições em PDDL, de modo que o planejamento automatizado incorpore regras novas sem alterar código. Como escrever cada regra exige dominar PDDL, a hipótese central é que regras descritas em modelos fixos (recurso, preparo, pré-requisito, consumo, exigência por paciente, alternativa e período) podem ser compiladas de forma determinística em PDDL equivalente ao escrito à mão, com menos esforço e sem inviabilizar o planejamento. Implementou-se um compilador que estende um domínio legal travado, instanciação com poda, planejamento por janelas com o Fast Downward e uma interface web para escrever regras e visualizar o roteiro. Na avaliação, com regras e pacientes sintéticos, três regras escritas à mão em PDDL, reescritas como modelos, reproduziram o domínio original em 24 de 24 instâncias; sete regras novas exigiram de 7 a 18 linhas de TOML, contra 13 a 60 linhas de PDDL, e acrescentaram de 1 a 9 minutos a um turno ótimo de 386 minutos. Com as sete regras e 10 pacientes, o roteiro é obtido em cerca de 30 segundos. Opcionalmente, um modelo de linguagem sugere regras nesses modelos a partir de uma descrição em português, sujeitas à mesma validação.
+O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) precisa conciliar a ordem das visitas, as condições da Lei 11.350/2006 e materiais finitos, repostos apenas na Unidade Básica de Saúde. Este relatório apresenta um sistema que modela essas condições em PDDL, de modo que o planejamento automatizado incorpore regras novas sem alterar código. Como escrever cada regra exige dominar PDDL, a hipótese central é que regras descritas em modelos fixos (recurso, preparo, pré-requisito, consumo, exigência por paciente, alternativa e período) podem ser compiladas de forma determinística em PDDL equivalente ao escrito à mão, com menos esforço e sem inviabilizar o planejamento. Implementou-se um compilador que estende um domínio legal travado, instanciação com poda, planejamento por janelas com o Fast Downward e uma interface web para escrever regras e visualizar o roteiro. Na avaliação, com regras e pacientes sintéticos, três regras escritas à mão em PDDL, reescritas como modelos, reproduziram o domínio original em 24 de 24 instâncias; sete regras novas exigiram de 7 a 18 linhas de TOML, contra 13 a 60 linhas de PDDL, e acrescentaram de 1 a 9 minutos a um turno ótimo de 386 minutos. Com as sete regras e 10 pacientes, o roteiro é obtido em cerca de 30 segundos. Opcionalmente, um modelo de linguagem sugere regras nesses modelos a partir de uma descrição em português, sujeitas à mesma validação; ele acertou 69\% das chamadas, o que exige revisão humana.
 \\[0.3cm]
 \textbf{Palavras-chave:} Agentes Comunitários de Saúde; Atenção Primária à Saúde; Planejamento Automatizado; PDDL; Compilação de Regras; Modelos de Linguagem.
 \end{abstract}
@@ -143,16 +143,16 @@ Uma hipótese em computação experimental deve ser mensurável, precisa e pass�
     \item \textbf{Hipótese Principal ($H_2$, correção):} regras descritas nos modelos fixos e compiladas sobre o domínio legal produzem um domínio equivalente ao escrito à mão, em estrutura e comportamento, em todas as instâncias.
     \item \textbf{Hipótese Secundária ($H_3$, esforço):} descrever uma regra nos modelos exige menos linhas do que alterar o domínio PDDL.
     \item \textbf{Hipótese Secundária ($H_4$, viabilidade):} com as regras ativas, sai um roteiro válido para 10 pacientes em até 120\,s por busca.
-    \item \textbf{Hipótese Secundária ($H_5$, tradução):} \pendente{um modelo de linguagem converte descrições de regras em português em regras nos modelos fixos equivalentes às escritas por uma pessoa.}
+    \item \textbf{Hipótese Secundária ($H_5$, tradução):} um modelo de linguagem converte descrições de regras em português em regras nos modelos fixos equivalentes às escritas por uma pessoa.
 \end{itemize}
 
 \subsection{Métricas de Sucesso}
 \begin{itemize}
     \item \textbf{Falsos negativos ($H_1$):} turnos declarados impossíveis entre instâncias com plano comprovadamente existente.
     \item \textbf{Equivalência ($H_2$):} mesmos predicados e, em cada ação, mesmos parâmetros, precondições, efeitos e custo; em cada instância, mesmo custo ótimo, com o plano de um válido no outro. Regras alteradas de propósito servem de controle negativo.
-    \item \textbf{Esforço ($H_3$):} linhas escritas no arquivo de regras, sem comentários, contra linhas alteradas no domínio PDDL.
-    \item \textbf{Custo e escala ($H_4$):} acréscimo em minutos ao turno ótimo e tempo até o roteiro, de 1 a 10 pacientes e de nenhuma a sete regras.
-    \item \textbf{Tradução ($H_5$):} \pendente{proporção de regras sugeridas pelo modelo de linguagem que passam na validação e coincidem com um gabarito, desconsiderando os nomes escolhidos.}
+    \item \textbf{Esforço ($H_3$):} linhas de TOML, sem comentários, contra linhas alteradas no PDDL.
+    \item \textbf{Custo e escala ($H_4$):} acréscimo ao turno ótimo, em minutos, e tempo até o roteiro.
+    \item \textbf{Tradução ($H_5$):} proporção de chamadas cuja regra passa na validação e coincide com um gabarito, desconsiderando nomes. Por se tratar de saúde, exige-se que nenhuma regra errada passe na validação e busca-se 100\% de acertos, aceitando 90\% se as falhas forem recusadas.
 \end{itemize}
 
 % ------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ Descreva com rigor o protocolo experimental para assegurar a reprodutibilidade d
 \end{itemize}
 
 \subsection{Cenários e Protocolo de Coleta}
-Todos os cenários usam dados sintéticos. A adaptação compara o planejador e um executor procedural ajustado às regras antigas em 37 instâncias de 4 a 6 pacientes, com plano comprovadamente existente e três recursos novos escassos. A equivalência compara, em 24 instâncias geradas com 2 a 4 pacientes e capacidades reduzidas para forçar reposições, o domínio compilado com o escrito à mão; oito alterações propositais nas regras servem de controle negativo. As medições aplicam sete regras novas (R1 a R7) à planilha de 10 pacientes, sozinhas, acumuladas e com 1 a 10 pacientes. Planos e custos são determinísticos; cada configuração rodou uma vez, e os tempos indicam ordem de grandeza. Os planos do Fast Downward são validados no próprio sistema, e os roteiros das sete regras, conferidos contra o esperado.
+Todos os cenários usam dados sintéticos. A adaptação compara o planejador e um executor procedural ajustado às regras antigas em 37 instâncias de 4 a 6 pacientes, com plano comprovadamente existente e três recursos novos escassos. A equivalência compara, em 24 instâncias geradas com 2 a 4 pacientes e capacidades reduzidas para forçar reposições, o domínio compilado com o escrito à mão; oito alterações propositais nas regras servem de controle negativo. As medições aplicam sete regras novas (R1 a R7) à planilha de 10 pacientes, sozinhas, acumuladas e com 1 a 10 pacientes; cada configuração rodou uma vez, pois planos e custos são determinísticos. A tradução envia 12 descrições, cobrindo todos os modelos, três vezes cada ao \texttt{gemini-3.5-flash-lite}, com o tradutor e a validação da interface.
 
 % ------------------------------------------------------------------------------
 \section{Resultados Experimentais e Discussão}
@@ -245,15 +245,15 @@ R1--R7 + 3 regras & 565.907.493.560 & 90.545 & $>$ 120\,s      & 550 min, 0,2\,s
 \subsection{Validação ou Refutação das Hipóteses}
 \begin{itemize}
     \item \textbf{$H_1$ confirmada:} com três recursos novos escassos, o executor ajustado às regras antigas teve 24 falsos negativos em 37 instâncias, como o executor sem ajuste; o planejador, nenhum, sem mudar código.
-    \item \textbf{$H_2$ confirmada:} estrutura igual e 24 de 24 instâncias equivalentes; as oito alterações propositais foram acusadas pela comparação estrutural.
-    \item \textbf{$H_3$ confirmada:} 7 a 18 linhas de TOML contra 13 a 60 de PDDL; cada linha escrita evita, em média, 3,1 linhas de PDDL espalhadas por até nove ações.
-    \item \textbf{$H_4$ confirmada com o Fast Downward:} o primeiro plano sai em até 0,2\,s em todos os casos, e as janelas ($k=3$) dão 430 min em 16\,s com as sete regras; sem ele, a busca não termina a partir de seis regras.
-    \item \textbf{$H_5$:} \pendente{ainda não avaliada.}
-    \item \textbf{Complexidade empírica:} as combinações crescem multiplicativamente com os parâmetros, e a poda as torna tratáveis; a busca ótima salta de 31\,s para mais de 120\,s ao passar de quatro para cinco regras, e $k=4$ leva dez vezes mais que $k=3$, como esperado para custo exponencial.
+    \item \textbf{$H_2$ confirmada:} estrutura igual e 24 de 24 instâncias equivalentes; as oito alterações propositais foram acusadas.
+    \item \textbf{$H_3$ confirmada:} 7 a 18 linhas de TOML contra 13 a 60 de PDDL; cada linha evita, em média, 3,1 de PDDL.
+    \item \textbf{$H_4$ confirmada com o Fast Downward:} o primeiro plano sai em até 0,2\,s, e as janelas ($k=3$) dão 430 min em 16\,s com sete regras; sem ele, a busca não termina a partir de seis.
+    \item \textbf{$H_5$ refutada:} 25 de 36 chamadas corretas (69\%); a validação recusou 8, mas 3 regras erradas passaram, todas mais exigentes que o pedido, o que exige revisão humana.
+    \item \textbf{Complexidade empírica:} as combinações crescem multiplicativamente com os parâmetros, e a poda as torna tratáveis; a busca ótima salta de 31\,s para mais de 120\,s de quatro para cinco regras, e $k=4$ leva dez vezes mais que $k=3$, como esperado.
 \end{itemize}
 
 \subsection{Discussão Técnica e Limitações Observadas}
-O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, cerca de 5\% acima dele, e o primeiro plano do Fast Downward fica de 7\% a 45\% acima. A rota é escolhida só pela distância, sem considerar as regras, e voltar da UBS à casa não desfaz preparos como a higienização. Os dados são sintéticos e cada configuração foi executada uma vez.
+O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, cerca de 5\% acima dele, e o primeiro plano do Fast Downward fica de 7\% a 45\% acima. A rota é escolhida só pela distância, sem considerar as regras, e voltar da UBS à casa não desfaz preparos como a higienização. Os dados são sintéticos.
 
 % ------------------------------------------------------------------------------
 \section{Análise de Impacto e Transferência Tecnológica}
@@ -386,6 +386,7 @@ python acs.py testes
 python acs.py equivalencia   # H2: equivalencia e controle negativo (~3 min)
 python acs.py medicoes       # H3 e H4: Tabelas 1 e 2 (~25 min)
 python acs.py qualidade      # qualidade das janelas, requer o FD (~40 min)
+python acs.py traducao       # H5: requer a chave do modelo no .env (~3 min)
 cd ../PCI-Saude-GroupB
 python -m acsplan experimentos --experimento e10   # H1: falsos negativos
 cd ../projeto-inovacao-grupoB
