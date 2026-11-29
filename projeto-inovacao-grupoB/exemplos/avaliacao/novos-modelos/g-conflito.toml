@@ -1,0 +1,12 @@
+# Controle negativo dos periodos: a mesma marca restrita a manha E a tarde.
+# Deve ser recusado, porque a gestante nao teria turno possivel.
+
+[[periodo]]
+nome = "gestantes-pela-manha"
+marca = "gestante"
+turnos = ["manha"]
+
+[[periodo]]
+nome = "gestantes-a-tarde"
+marca = "gestante"
+turnos = ["tarde"]

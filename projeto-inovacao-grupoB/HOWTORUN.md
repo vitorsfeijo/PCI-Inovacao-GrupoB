@@ -279,7 +279,21 @@ duração. A alocação usa uma estimativa de vagas e confere o custo do plano
 encontrado. Um paciente sem alocação aparece com o motivo. Regras de
 período exigem o modo de dois turnos.
 
-A tradução é opcional. Para testar com o **Gemini**, crie uma chave em
+A tradução é opcional. O jeito mais simples de configurá-la é um arquivo
+**`.env`** nesta pasta: copie o modelo e preencha a chave.
+
+```powershell
+Copy-Item .env.exemplo .env
+notepad .env
+```
+
+O `acs.py` lê o `.env` sempre que inicia, então ele vale para a interface
+web e para o comando `traducao`. O arquivo está no `.gitignore` e **não vai
+para o GitHub**; a chave nunca deve ir para o `.env.exemplo`, que é público.
+Uma variável definida no terminal tem prioridade sobre o `.env`.
+
+Sem o `.env`, as variáveis também podem ser definidas no terminal. Para
+testar com o **Gemini**, crie uma chave em
 [Google AI Studio](https://aistudio.google.com/apikey), escolha um projeto
 no plano gratuito e rode no PowerShell, com o servidor anterior encerrado:
 
@@ -420,6 +434,19 @@ janela) e também são pulados sem eles; outro navegador pode ser indicado com
 | `python acs.py qualidade` | qualidade dos planos: configurações do FD × janelas (precisa do FD; `--rapido`) | ~40 min |
 | `python acs.py roteiros ROTEIRO PLANILHA r1 ...` | confere um roteiro contra o esperado de cada regra da avaliação | segundos |
 | `python acs.py conferir-teste SESSAO.toml --tarefa t1` | confere uma regra do teste com usuário contra o gabarito | segundos |
+| `python acs.py novos-modelos` | medições da alternativa e do período: esforço, propriedades do turno ótimo, restrição de turno e tempo; grava [`exemplos/avaliacao/novos-modelos/resultados.md`](exemplos/avaliacao/novos-modelos/) (precisa do FD) | ~5 min |
+| `python acs.py traducao` | tradução de regras pelo modelo de linguagem; grava [`exemplos/avaliacao/traducao/resultados.md`](exemplos/avaliacao/traducao/) (precisa do provedor configurado, como na aba Regras) | ~3 min |
+
+**Tradução por modelo de linguagem (hipótese H5).** Os 12 casos ficam em
+[`exemplos/avaliacao/traducao/casos.toml`](exemplos/avaliacao/traducao/casos.toml):
+uma descrição em português e um gabarito para cada um (as três tarefas do
+teste com usuários, as regras R1 a R7, uma alternativa e um período). O
+comando usa o mesmo tradutor e a mesma validação da interface e confere cada
+sugestão contra o gabarito ignorando nomes e textos. Configure o provedor no
+`.env` (ou com as variáveis da seção da aba Regras) antes de rodar. Opções: `--repeticoes N`
+(chamadas por caso, padrão 3), `--casos t1 r4 f` (só alguns casos) e
+`--pausa S` (segundos entre chamadas, padrão 4). Além da tabela, grava
+`respostas.jsonl` com cada resposta, sem a chave.
 
 O teste com usuários tem protocolo próprio:
 [`exemplos/avaliacao/teste-usuario/PROTOCOLO.md`](exemplos/avaliacao/teste-usuario/PROTOCOLO.md).

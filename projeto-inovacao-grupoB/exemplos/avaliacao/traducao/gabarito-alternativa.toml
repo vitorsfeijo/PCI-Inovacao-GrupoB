@@ -1,0 +1,18 @@
+# Gabarito do caso F (alternativa). Os NOMES sao livres: o conferidor so
+# compara custos, se o preparo e desfeito ao sair e antes de que procedimento.
+[[preparo]]
+nome = "conferir-aparelho"
+estado = "aparelho-conferido"
+custo = 1
+desfeito_ao_sair = true
+
+[[preparo]]
+nome = "conferir-kit"
+estado = "kit-conferido"
+custo = 2
+desfeito_ao_sair = true
+
+[[alternativa]]
+nome = "conferencia-do-aparelho"
+preparos = ["conferir-aparelho", "conferir-kit"]
+antes_de = ["pressao"]

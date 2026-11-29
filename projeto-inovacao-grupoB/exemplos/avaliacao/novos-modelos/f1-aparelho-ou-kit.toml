@@ -1,0 +1,20 @@
+# F1 [SINTETICA] Antes de aferir a pressao, conferir o aparelho (1 min) OU fazer
+# o checklist do kit (2 min). O kit e sempre pior: o turno otimo com a
+# alternativa deve custar o mesmo que exigir so o aparelho.
+
+[[preparo]]
+nome = "conferir-aparelho"
+estado = "aparelho-conferido"
+custo = 1
+texto = "Conferir o aparelho"
+
+[[preparo]]
+nome = "conferir-kit"
+estado = "kit-conferido"
+custo = 2
+texto = "Conferir o kit pelo checklist"
+
+[[alternativa]]
+nome = "conferencia-da-pressao"
+preparos = ["conferir-aparelho", "conferir-kit"]
+antes_de = ["pressao"]

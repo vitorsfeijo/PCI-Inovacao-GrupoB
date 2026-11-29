@@ -15,6 +15,9 @@
 \usepackage[most]{tcolorbox}
 \usepackage{hyperref}
 \usepackage{soulutf8}
+\usepackage{subcaption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
 % --- Destaque de pendências (remover antes da entrega) ---
 \sethlcolor{yellow}
@@ -74,7 +77,7 @@
 % ==============================================================================
 \title{
     \vspace{-1.0cm}
-    \colorbox{yellow}{\textbf{\Large [Título do Projeto / Solução]}}\\[0.3cm] % TODO: discutir o título
+    \textbf{\Large Da Regra ao Roteiro:\\ Planejamento Automatizado de Visitas Domiciliares do ACS}\\[0.3cm]
     \large Relatório Técnico de Pesquisa e Desenvolvimento (P\&D)
 }
 
@@ -99,11 +102,7 @@
 
 \begin{abstract}
 \noindent
-\textbf{Resumo.} 
-\begin{instrucao}
-O resumo deve sintetizar o ciclo completo de P\&D (máximo de 250 palavras): (1) O problema real investigado; (2) As hipóteses centrais de solução; (3) A implementação computacional (estruturas de dados e algoritmos); e (4) A metodologia experimental, com os principais resultados e conclusões obtidas.
-\end{instrucao}
-O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) precisa conciliar a ordem das visitas, as condições da Lei 11.350/2006 e materiais finitos, repostos apenas na Unidade Básica de Saúde. Este relatório apresenta um sistema que modela essas condições em PDDL, de modo que o planejamento automatizado incorpore regras novas sem alterar código. Como escrever cada regra exige dominar PDDL, a hipótese central é que regras descritas em cinco modelos fixos (recurso, preparo, pré-requisito, consumo e exigência por paciente), \pendente{acrescidos de alternativas (``ou'') e de restrições de horário (turnos da manhã e da noite),} podem ser compiladas de forma determinística em PDDL equivalente ao escrito à mão, com menos esforço e sem inviabilizar o planejamento. Implementou-se um compilador que estende um domínio legal travado, instanciação com poda, planejamento por janelas com o Fast Downward e uma interface web para escrever regras e visualizar o roteiro. Na avaliação, com regras e pacientes sintéticos, três regras escritas à mão em PDDL, reescritas como modelos, reproduziram o domínio original em 24 de 24 instâncias; sete regras novas exigiram de 7 a 18 linhas de TOML, contra 13 a 60 linhas de PDDL, e acrescentaram de 1 a 9 minutos a um turno ótimo de 386 minutos. Com as sete regras e 10 pacientes, o roteiro é obtido em cerca de 30 segundos. \pendente{Também se propõe a opção de um modelo de linguagem, pequeno (SLM) ou grande (LLM), traduzir regras em linguagem natural diretamente para PDDL.}
+O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) precisa conciliar a ordem das visitas, as condições da Lei 11.350/2006 e materiais finitos, repostos apenas na Unidade Básica de Saúde. Este relatório apresenta um sistema que modela essas condições em PDDL, de modo que o planejamento automatizado incorpore regras novas sem alterar código. Como escrever cada regra exige dominar PDDL, a hipótese central é que regras descritas em modelos fixos (recurso, preparo, pré-requisito, consumo, exigência por paciente, alternativa e período) podem ser compiladas de forma determinística em PDDL equivalente ao escrito à mão, com menos esforço e sem inviabilizar o planejamento. Implementou-se um compilador que estende um domínio legal travado, instanciação com poda, planejamento por janelas com o Fast Downward e uma interface web para escrever regras e visualizar o roteiro. Na avaliação, com regras e pacientes sintéticos, três regras escritas à mão em PDDL, reescritas como modelos, reproduziram o domínio original em 24 de 24 instâncias; sete regras novas exigiram de 7 a 18 linhas de TOML, contra 13 a 60 linhas de PDDL, e acrescentaram de 1 a 9 minutos a um turno ótimo de 386 minutos. Com as sete regras e 10 pacientes, o roteiro é obtido em cerca de 30 segundos. Opcionalmente, um modelo de linguagem sugere regras nesses modelos a partir de uma descrição em português, sujeitas à mesma validação; ele acertou 69\% das chamadas, o que exige revisão humana.
 \\[0.3cm]
 \textbf{Palavras-chave:} Agentes Comunitários de Saúde; Atenção Primária à Saúde; Planejamento Automatizado; PDDL; Compilação de Regras; Modelos de Linguagem.
 \end{abstract}
@@ -115,11 +114,7 @@ O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) p
 % ------------------------------------------------------------------------------
 \section{Contexto e Definição do Problema}
 
-\begin{instrucao}
-Apresente o cenário prático real que motivou a investigação e a formalização computacional do problema.
-\end{instrucao}
-
-Na Atenção Primária à Saúde do SUS, cada Agente Comunitário de Saúde (ACS) responde por uma microárea e tem na visita domiciliar sua atividade central~\cite{pnab}. Planejar um turno de visitas não se reduz a escolher um percurso: procedimentos como aferir a pressão e medir a glicemia exigem curso técnico, equipamento e assistência de profissional de nível superior (art.~3º, §~4º, da Lei 11.350/2006~\cite{lei11350,lei13595}), e os insumos consumidos só são repostos na Unidade Básica de Saúde (UBS). Cada equipe adota ainda regras próprias, como higienizar as mãos antes dos procedimentos ou usar máscara N95 com pacientes com suspeita de tuberculose. Modeladas como um domínio PDDL~\cite{pddl}, as condições legais são cumpridas pelo planejador sem código específico, mas cada regra nova exige editar o domínio em vários pontos, o que restringe sua manutenção a quem programa.
+Na Atenção Primária à Saúde do SUS, cada Agente Comunitário de Saúde (ACS) responde por uma microárea e realiza visitas domiciliares com periodicidade definida pela equipe~\cite{pnab}. Planejar um turno de visitas não se reduz a escolher um percurso: procedimentos como aferir a pressão e medir a glicemia exigem curso técnico, equipamento e assistência de profissional de nível superior (art.~3º, §~4º, da Lei 11.350/2006~\cite{lei11350,lei13595}), e os insumos consumidos só são repostos na Unidade Básica de Saúde (UBS). Cada equipe adota ainda regras próprias, como higienizar as mãos antes dos procedimentos ou usar máscara N95 com pacientes com suspeita de tuberculose. Modeladas como um domínio PDDL~\cite{pddl}, as condições legais são cumpridas pelo planejador sem código específico, mas cada regra nova exige editar o domínio em vários pontos, o que restringe sua manutenção a quem programa.
 
 Como dados clínicos reais são sensíveis, usou-se uma planilha sintética de 10 pacientes fictícios, com marcas como gestante e suspeita de tuberculose; só as coordenadas são reais.
 
@@ -133,137 +128,171 @@ Como dados clínicos reais são sensíveis, usou-se uma planilha sintética de 1
 % ------------------------------------------------------------------------------
 \section{Formulação das Hipóteses de Solução}
 
-\begin{instrucao}
-Uma hipótese em computação experimental deve ser mensurável, precisa e passível de validação/falsificação. Defina o que o grupo esperava observar antes de realizar os experimentos.
-\end{instrucao}
-
 \subsection{Hipóteses Formuladas}
 \begin{itemize}
-    \item \textbf{Hipótese Principal ($H_1$, correção):} regras descritas nos cinco modelos fixos e compiladas de forma determinística sobre o domínio legal produzem um domínio equivalente ao escrito à mão em PDDL, em estrutura e em comportamento, em todas as instâncias de teste.
-    \item \textbf{Hipótese Secundária ($H_2$, esforço):} descrever uma regra nos modelos exige menos linhas do que as alterações correspondentes no domínio PDDL.
-    \item \textbf{Hipótese Secundária ($H_3$, viabilidade):} com as regras ativas, o sistema gera um roteiro válido para um turno de 10 pacientes dentro do limite de 120\,s por busca.
-    \item \textbf{Hipótese de Extensão ($H_4$):} \pendente{alternativas (``ou'') e restrições de horário podem ser incorporadas aos modelos preservando $H_1$ a $H_3$, e um modelo de linguagem consegue traduzir regras descritas em linguagem natural em regras equivalentes às escritas por uma pessoa.}
+    \item \textbf{Hipótese de Base ($H_1$, adaptação):} diante de regras novas, o planejamento sobre o domínio PDDL não produz falsos negativos sem alterar código, enquanto um executor procedural ajustado às regras antigas produz.
+    \item \textbf{Hipótese Principal ($H_2$, correção):} regras descritas nos modelos fixos e compiladas sobre o domínio legal produzem um domínio equivalente ao escrito à mão, em estrutura e comportamento, em todas as instâncias.
+    \item \textbf{Hipótese Secundária ($H_3$, esforço):} descrever uma regra nos modelos exige menos linhas do que alterar o domínio PDDL.
+    \item \textbf{Hipótese Secundária ($H_4$, viabilidade):} com as regras ativas, sai um roteiro válido para 10 pacientes em até 120\,s por busca.
+    \item \textbf{Hipótese Secundária ($H_5$, tradução):} um modelo de linguagem converte descrições de regras em português em regras nos modelos fixos equivalentes às escritas por uma pessoa.
 \end{itemize}
 
 \subsection{Métricas de Sucesso}
 \begin{itemize}
-    \item \textbf{Equivalência ($H_1$):} igualdade de predicados e, em cada ação, de parâmetros, precondições, efeitos e custo; e, em cada instância, mesmo custo ótimo nos dois domínios, com o plano de um válido no outro. Como controle negativo, regras alteradas de propósito devem ser acusadas.
-    \item \textbf{Esforço ($H_2$):} linhas escritas no arquivo de regras, sem comentários, contra linhas alteradas no domínio PDDL.
-    \item \textbf{Custo e escala ($H_3$):} acréscimo em minutos ao turno ótimo e tempo até o roteiro, variando de 1 a 10 pacientes e de nenhuma a sete regras.
-    \item \textbf{Tradução ($H_4$):} \pendente{proporção de regras geradas pelo modelo de linguagem que compilam e coincidem com um gabarito, desconsiderando os nomes escolhidos.}
+    \item \textbf{Falsos negativos ($H_1$):} turnos declarados impossíveis entre instâncias com plano comprovadamente existente.
+    \item \textbf{Equivalência ($H_2$):} mesmos predicados e, em cada ação, mesmos parâmetros, precondições, efeitos e custo; em cada instância, mesmo custo ótimo, com o plano de um válido no outro. Regras alteradas de propósito servem de controle negativo.
+    \item \textbf{Esforço ($H_3$):} linhas de TOML, sem comentários, contra linhas alteradas no PDDL.
+    \item \textbf{Custo e escala ($H_4$):} acréscimo ao turno ótimo, em minutos, e tempo até o roteiro.
+    \item \textbf{Tradução ($H_5$):} proporção de chamadas cuja regra passa na validação e coincide com um gabarito, desconsiderando nomes. Por se tratar de saúde, exige-se que nenhuma regra errada passe na validação e busca-se 100\% de acertos, aceitando 90\% se as falhas forem recusadas.
 \end{itemize}
 
 % ------------------------------------------------------------------------------
 \section{Desenvolvimento e Implementação da Solução}
 
-\begin{instrucao}
-Descreva a realização técnica: como as entidades reais foram mapeadas em estruturas de dados e quais algoritmos foram desenvolvidos.
-\end{instrucao}
-
 \subsection{Modelagem Computacional e Arquitetura}
-O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; um estado é um conjunto imutável desses inteiros, e cada ação instanciada guarda precondições, adições e remoções como conjuntos. Estoques viram níveis discretos encadeados por um predicado de sucessor, mantendo o domínio em STRIPS~\cite{fikes} sem números.
+O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; estados e precondições, adições e remoções das ações são conjuntos imutáveis desses inteiros. Estoques viram níveis discretos, mantendo o domínio em STRIPS~\cite{fikes} sem números. O período age antes da busca: os pacientes são distribuídos entre manhã e tarde, e cada turno vira um problema próprio. A interface web aparece no Apêndice~\ref{ap:interface}.
 
 \subsection{Algoritmos e Análise de Custo/Complexidade}
 \begin{itemize}
-    \item \textbf{Compilação:} cada modelo acrescenta predicados, ações ou precondições, com custo linear no número de regras e de ações, exceto $k$ exigências sobre um mesmo procedimento, que geram $2^k$ versões dele.
-    \item \textbf{Instanciação com poda:} em vez de enumerar o produto cartesiano dos parâmetros, liga-os um a um e descarta a combinação assim que uma precondição estática falha. Com sete regras, 4,7 bilhões de combinações viram 9.449 ações.
+    \item \textbf{Compilação:} cada modelo acrescenta predicados, ações ou precondições, com custo linear no número de regras e de ações, exceto exigências e alternativas sobre um mesmo procedimento, que multiplicam suas versões ($2^k$ para $k$ exigências), limitadas a 128.
+    \item \textbf{Instanciação com poda:} liga os parâmetros um a um, descartando a combinação assim que uma precondição estática falha. Com sete regras, 4,7 bilhões de combinações viram 9.449 ações.
     \item \textbf{Busca:} A* com $h_{max}$ (admissível)~\cite{bonet} ou Fast Downward~\cite{helmert2006} com LM-cut~\cite{lmcut}, ambos sobre fila de prioridade. Como o planejamento STRIPS é PSPACE-completo~\cite{bylander}, o planejamento por janelas resolve de forma ótima as próximas $k$ visitas e avança uma por vez: custo linear no número de visitas e exponencial só em $k$.
     \item \textbf{Limpeza:} remove ações redundantes~\cite{nakhost}, sem aumentar o custo.
 \end{itemize}
 
 \subsection{Tratamento e Pré-processamento dos Dados}
-A planilha CSV e os parâmetros JSON são validados na leitura; uma marca sem coluna na planilha é erro. As regras passam por validação em três níveis (campo, regras entre si e conflito com o domínio), com mensagens em português.
+Planilha, parâmetros e regras são validados na leitura, as regras em três níveis (campo, regras entre si e conflito com o domínio), com mensagens em português.
 
 % ------------------------------------------------------------------------------
 \section{Projeto Experimental e Metodologia de Validação}
 
-\begin{instrucao}
-Descreva com rigor o protocolo experimental para assegurar a reprodutibilidade dos resultados.
-\end{instrucao}
-
 \subsection{Ambiente Experimental e Variáveis}
 \begin{itemize}
-    \item \textbf{Ambiente:} Intel Core Ultra 5 245KF (14 núcleos), 16\,GB de RAM, Windows 11, Python 3.14 e Fast Downward pelo pacote \texttt{up-fast-downward}.
-    \item \textbf{Variáveis Independentes:} o conjunto de regras ativas (nenhuma, cada uma sozinha ou acumuladas), o número de pacientes (1 a 10), a capacidade dos recursos e a estratégia de busca (A* com $h_{max}$ ou $h_{add}$, Fast Downward com LM-cut ou LAMA~\cite{lama} e janelas com $k$ de 1 a 4).
-    \item \textbf{Variáveis Dependentes:} a equivalência estrutural e comportamental, as linhas de TOML e de PDDL alterado, o custo do turno em minutos, o número de ações instanciadas e o tempo de busca.
-    \item \textbf{Variáveis de Controle:} a mesma planilha, a mesma rota em todas as execuções, sementes fixas e, nas medições, limite de 120\,s por busca.
+    \item \textbf{Ambiente:} Intel Core Ultra 5 245KF (14 núcleos), 16\,GB de RAM, Windows 11, Python 3.15 e Fast Downward 1.0.0 (\texttt{up-fast-downward}), num clone limpo do repositório.
+    \item \textbf{Variáveis Independentes:} as regras ativas, o número de pacientes (1 a 10), a capacidade dos recursos e a estratégia de busca (A* com $h_{max}$ ou $h_{add}$, Fast Downward com LM-cut ou LAMA~\cite{lama} e janelas com $k$ de 1 a 4).
+    \item \textbf{Variáveis Dependentes:} os falsos negativos, a equivalência, as linhas de TOML e de PDDL alterado, o custo do turno, as ações instanciadas e o tempo de busca.
+    \item \textbf{Variáveis de Controle:} a mesma planilha e a mesma rota, sementes fixas e, nas medições, limite de 120\,s por busca.
 \end{itemize}
 
 \subsection{Cenários e Protocolo de Coleta}
-Todos os cenários usam dados sintéticos. A equivalência compara, em 24 instâncias geradas com 2 a 4 pacientes e capacidades reduzidas para forçar reposições, o domínio compilado com o escrito à mão; oito alterações propositais nas regras servem de controle negativo. As medições usam sete regras novas (R1 a R7) sobre a planilha de avaliação de 10 pacientes, aplicadas sozinhas, acumuladas uma a uma e com 1 a 10 pacientes. Como planos e custos são determinísticos, cada configuração foi executada uma vez, e os tempos indicam ordem de grandeza. Os planos do Fast Downward são validados no modelo do próprio sistema, e os roteiros das sete regras foram conferidos contra o comportamento esperado de cada uma.
+Todos os cenários usam dados sintéticos. A adaptação compara o planejador e um executor procedural ajustado às regras antigas em 45 instâncias de 4 a 6 pacientes com três recursos novos escassos, das quais 42 têm plano encontrado em até 30\,s. A equivalência compara o domínio compilado ao escrito à mão em 24 instâncias de 2 a 4 pacientes, com oito alterações propositais como controle negativo. As medições aplicam sete regras novas (R1 a R7) à planilha de 10 pacientes, sozinhas, acumuladas e com 1 a 10 pacientes; cada configuração rodou uma vez, pois planos e custos são determinísticos. A alternativa é conferida por propriedades do turno ótimo em seis instâncias, e o período, pela restrição de turno num dia com manhã e tarde. A tradução envia 12 descrições, três vezes cada, ao \texttt{gemini-3.5-flash-lite}.
 
 % ------------------------------------------------------------------------------
 \section{Resultados Experimentais e Discussão}
 
-\begin{instrucao}
-Apresente os dados quantitativos em tabelas e gráficos, confrontando-os diretamente com as hipóteses formuladas na Seção 2.
-\end{instrucao}
-
 \subsection{Apresentação dos Dados Coletados}
-A Tabela~\ref{tab:regras} mostra o esforço e o impacto de cada regra sozinha, e a Tabela~\ref{tab:acumuladas}, o comportamento do sistema com as regras acumuladas, ambas no turno de 10 pacientes.
+A Tabela~\ref{tab:regras} mostra cada regra sozinha; a Figura~\ref{fig:poda} e a Tabela~\ref{tab:acumuladas}, as regras acumuladas.
 
 \begin{table}[ht]
 \centering
-\caption{Cada regra sozinha: esforço de escrita e impacto no turno ótimo (sem regras: 386 min)}
+\caption{Cada regra sozinha: esforço de escrita e impacto no turno ótimo (sem regras: 386 min). No período, as 2 linhas são só o nome do domínio, e o turno do dia não é comparável.}
 \label{tab:regras}
 \small
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Regra} & \textbf{TOML} & \textbf{PDDL alterado} & \textbf{Turno ótimo} & \textbf{$\Delta$} & \textbf{Busca ótima} \\
  & (linhas) & (linhas) & (min) & (min) & (s) \\ \midrule
-R1 lancetas        & 8  & 27 & 389 & +3 & 0,6 \\
+R1 lancetas        & 8  & 27 & 389 & +3 & 0,7 \\
 R2 termômetro      & 13 & 36 & 387 & +1 & 1,3 \\
-R3 balança         & 7  & 13 & 388 & +2 & 0,3 \\
-R4 avental         & 18 & 60 & 395 & +9 & 0,6 \\
+R3 balança         & 7  & 13 & 388 & +2 & 0,4 \\
+R4 avental         & 18 & 60 & 395 & +9 & 0,8 \\
 R5 N95             & 18 & 60 & 389 & +3 & 1,0 \\
 R6 luvas/gestante  & 17 & 52 & 387 & +1 & 1,3 \\
-R7 algodão         & 12 & 41 & 389 & +3 & 0,6 \\ \bottomrule
+R7 algodão         & 12 & 41 & 389 & +3 & 0,8 \\ \midrule
+F1 aparelho ou kit & 14 & 41 & 393 & +7 & --- \\
+F2 mãos ou luvas   & 26 & 84 & 391 & +5 & --- \\
+G1 gestante manhã  & 4  & 2  & --- & --- & --- \\
+G2 acamados tarde  & 4  & 2  & --- & --- & --- \\ \bottomrule
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar, bar width=9pt, width=0.9\linewidth, height=5.2cm,
+    ymode=log, log origin=infty, ymin=100, ymax=5e12,
+    xtick=data, xticklabels={nenhuma, R1, R1--R4, R1--R5, R1--R7, R1--R7 + 3},
+    xticklabel style={font=\small}, yticklabel style={font=\small},
+    ylabel={combinações ou ações}, ylabel style={font=\small},
+    enlarge x limits=0.1, ymajorgrids, grid style={black!12},
+    legend style={font=\small, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+    legend cell align=left]
+\addplot[fill=black!30, draw=black!55] coordinates
+    {(1,33325) (2,1777177) (3,1780564) (4,1782377) (5,4676963922) (6,565907493560)};
+\addplot[fill=primary!75, draw=primary] coordinates
+    {(1,266) (2,1188) (3,1263) (4,1305) (5,9449) (6,90545)};
+\legend{combinações sem poda, ações com poda}
+\end{axis}
+\end{tikzpicture}
+\caption{Regras acumuladas: combinações que a instanciação testaria sem poda e ações geradas com poda (escala logarítmica). Com as sete regras e as três do teste de equivalência, 565.907.493.560 combinações viram 90.545 ações.}
+\label{fig:poda}
+\end{figure}
+
 \begin{table}[ht]
 \centering
-\caption{Regras acumuladas: instanciação e busca (custo do turno em minutos e tempo; limite de 120\,s). A última linha acrescenta as três regras usadas no teste de equivalência.}
+\caption{Regras acumuladas: custo do turno e tempo de cada busca (limite de 120\,s).}
 \label{tab:acumuladas}
 \small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrccc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Regras} & \textbf{Combinações} & \textbf{Ações com poda} & \textbf{A* com $h_{add}$} & \textbf{FD, 1º plano} & \textbf{FD ótimo (LM-cut)} \\ \midrule
-nenhuma          & 33.325          & 266    & 427 min, 0,1\,s  & 412 min, 0,1\,s & 386 min, 0,2\,s \\
-R1               & 1.777.177       & 1.188  & 444 min, 0,5\,s  & 415 min, 0,1\,s & 389 min, 0,6\,s \\
-R1--R4           & 1.780.564       & 1.263  & 537 min, 6,1\,s  & 429 min, 0,1\,s & 401 min, 31\,s \\
-R1--R5           & 1.782.377       & 1.305  & 601 min, 34,5\,s & 479 min, 0,1\,s & $>$ 120\,s \\
-R1--R7           & 4.676.963.922   & 9.449  & $>$ 120\,s       & 486 min, 0,1\,s & $>$ 120\,s \\
-R1--R7 + 3 regras & 565.907.493.560 & 90.545 & $>$ 120\,s      & 550 min, 0,2\,s & $>$ 120\,s \\ \bottomrule
-\end{tabular}%
-}
+\textbf{Regras} & \textbf{A* com $h_{add}$} & \textbf{FD, 1º plano} & \textbf{FD ótimo (LM-cut)} \\ \midrule
+nenhuma           & 427 min, 0,1\,s  & 412 min, 0,3\,s & 386 min, 0,4\,s \\
+R1                & 444 min, 0,6\,s  & 415 min, 0,3\,s & 389 min, 0,7\,s \\
+R1--R4            & 537 min, 7,0\,s  & 429 min, 0,3\,s & 401 min, 31\,s  \\
+R1--R5            & 601 min, 38,5\,s & 479 min, 0,3\,s & $>$ 120\,s      \\
+R1--R7            & $>$ 120\,s       & 486 min, 0,4\,s & $>$ 120\,s      \\
+R1--R7 + 3 regras & $>$ 120\,s       & 550 min, 0,5\,s & $>$ 120\,s      \\ \bottomrule
+\end{tabular}
 \end{table}
 
 \subsection{Validação ou Refutação das Hipóteses}
 \begin{itemize}
-    \item \textbf{$H_1$ confirmada:} estrutura igual e 24 de 24 instâncias equivalentes; as oito alterações propositais foram acusadas pela comparação estrutural, enquanto a comportamental só as revela quando a instância exercita a regra.
-    \item \textbf{$H_2$ confirmada:} 7 a 18 linhas de TOML contra 13 a 60 de PDDL; cada linha escrita evita, em média, 3,1 linhas de PDDL espalhadas por até nove ações.
-    \item \textbf{$H_3$ confirmada com o Fast Downward:} o primeiro plano sai em até 0,2\,s em todos os casos, e as janelas ($k=3$) dão 430 min em 16\,s com as sete regras; sem ele, a busca não termina a partir de seis regras.
-    \item \textbf{$H_4$:} \pendente{ainda não avaliada.}
-    \item \textbf{Complexidade empírica:} as combinações crescem multiplicativamente com os parâmetros, e a poda as torna tratáveis; a busca ótima salta de 31\,s para mais de 120\,s ao passar de quatro para cinco regras, e $k=4$ leva dez vezes mais que $k=3$, como esperado para custo exponencial.
+    \item \textbf{$H_1$ confirmada:} o executor ajustado às regras antigas teve 29 falsos negativos em 42 instâncias, como o executor sem ajuste, sem que o planejador precisasse de mudança alguma.
+    \item \textbf{$H_2$ confirmada:} 24 de 24 instâncias equivalentes e as oito alterações acusadas; a alternativa conferiu 12 de 12 propriedades, e o período respeitou os turnos e recusou regras conflitantes.
+    \item \textbf{$H_3$ confirmada:} cada linha de TOML evita, em média, cerca de 3 de PDDL, inclusive na alternativa; o período não altera o domínio.
+    \item \textbf{$H_4$ confirmada com o Fast Downward:} o primeiro plano sai em até 0,5\,s, e as janelas ($k=3$) dão 430 min em 16\,s com sete regras; somando a alternativa, o roteiro sai em 149\,s.
+    \item \textbf{$H_5$ refutada:} 25 de 36 chamadas corretas (69\%, Figura~\ref{fig:h5}); a validação recusou 8, mas 3 regras erradas passaram, todas mais exigentes que o pedido, o que exige revisão humana.
+    \item \textbf{Complexidade empírica:} as combinações crescem multiplicativamente, e a poda as torna tratáveis; a busca ótima salta de 31\,s para mais de 120\,s de quatro para cinco regras, e $k=4$ leva oito vezes mais que $k=3$.
 \end{itemize}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar stacked, bar width=11pt, width=0.95\linewidth, height=4.8cm,
+    ymin=0, ymax=3, ytick={0,1,2,3},
+    xtick=data, xticklabels={T1, T2, T3, R1, R2, R3, R4, R5, R6, R7, F, G},
+    xticklabel style={font=\small}, yticklabel style={font=\small},
+    ylabel={chamadas (de 3)}, ylabel style={font=\small},
+    enlarge x limits=0.06, ymajorgrids, grid style={black!12},
+    legend style={font=\small, at={(0.5,1.03)}, anchor=south, legend columns=3,
+                  draw=none, /tikz/every even column/.append style={column sep=8pt}},
+    legend cell align=left]
+\addplot[fill=primary!75, draw=primary] coordinates
+    {(1,3) (2,2) (3,0) (4,3) (5,0) (6,2) (7,3) (8,3) (9,0) (10,3) (11,3) (12,3)};
+\addplot[fill=black!25, draw=black!55] coordinates
+    {(1,0) (2,1) (3,1) (4,0) (5,3) (6,0) (7,0) (8,0) (9,3) (10,0) (11,0) (12,0)};
+\addplot[fill=red!65, draw=red!80!black] coordinates
+    {(1,0) (2,0) (3,2) (4,0) (5,0) (6,1) (7,0) (8,0) (9,0) (10,0) (11,0) (12,0)};
+\legend{correta, recusada pela validação, errada e aceita}
+\end{axis}
+\end{tikzpicture}
+\caption{Tradução por modelo de linguagem: desfecho das três chamadas de cada caso. T1 a T3 vêm do teste com usuários, R1 a R7 das regras da avaliação, F é uma alternativa e G um período.}
+\label{fig:h5}
+\end{figure}
+
 \subsection{Discussão Técnica e Limitações Observadas}
-O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, cerca de 5\% acima dele, e o primeiro plano do Fast Downward fica de 7\% a 45\% acima. A rota é escolhida só pela distância, sem considerar as regras, e voltar da UBS à casa não desfaz preparos como a higienização. Os dados são sintéticos e cada configuração foi executada uma vez.
+O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, cerca de 5\% acima dele, e o primeiro plano do Fast Downward fica de 7\% a 45\% acima. A rota é escolhida só pela distância, sem considerar as regras, e voltar da UBS à casa não desfaz preparos como a higienização. Os dados são sintéticos.
 
 % ------------------------------------------------------------------------------
 \section{Análise de Impacto e Transferência Tecnológica}
-
-\begin{instrucao}
-Esta seção avalia o valor gerado além do laboratório. Como a solução computacional impacta a sociedade, a gestão de dados e qual é o caminho para sua aplicação prática?
-\end{instrucao}
 
 \subsection{Análise Multidimensional de Impacto}
 \begin{itemize}
     \item \textbf{Impacto Social:} beneficia diretamente o ACS e a equipe de Saúde da Família, que mantêm as próprias regras sem depender de quem programa, e indiretamente os pacientes, visitados conforme a lei e os protocolos.
     \item \textbf{Impacto Econômico:} o roteiro substitui o planejamento manual, e o acréscimo de cada regra (1 a 9 minutos) explicita o custo de um protocolo antes de adotá-lo; o ganho frente ao processo manual não foi medido.
-    \item \textbf{Ética, Legal e LGPD:} dados de saúde são sensíveis~\cite{lgpd}, e todos os dados usados são fictícios. O sistema roda localmente; \pendente{a tradução por modelo de linguagem recebe apenas o texto da regra, nunca dados de pacientes, e um SLM local evita enviá-lo a terceiros.} Cada ação legal cita seu dispositivo, e o plano é conferível passo a passo. Os critérios de seleção dos pacientes devem ser validados pela equipe, para não excluir ninguém indevidamente.
+    \item \textbf{Ética e Proteção de Dados:} dados de saúde são sensíveis~\cite[art.~5º, II]{lgpd}, e todos os dados usados são fictícios. O sistema roda localmente; o tradutor opcional recebe apenas a descrição da regra, nunca dados de pacientes, e pode usar um modelo local. Cada ação legal cita seu dispositivo, e o plano é conferível passo a passo. Os critérios de seleção dos pacientes devem ser validados pela equipe, para não excluir ninguém indevidamente.
     \item \textbf{Impacto Ambiental:} indireto, ao evitar idas desnecessárias à UBS, com processamento leve.
 \end{itemize}
 
@@ -277,15 +306,11 @@ Esta seção avalia o valor gerado além do laboratório. Como a solução compu
 % ------------------------------------------------------------------------------
 \section{Conclusões e Lições Aprendidas do Processo de P\&D}
 
-\begin{instrucao}
-Sintetize os aprendizados do ciclo de P\&D: o que deu certo, o que não funcionou e quais seriam as próximas investigações.
-\end{instrucao}
-
 \subsection{Síntese dos Resultados Técnicos}
-Regras descritas em modelos fixos podem ser compiladas em PDDL equivalente ao escrito à mão, com cerca de um terço das linhas e sem afrouxar a lei. O planejamento continua viável com muitas regras, com um planejador de referência e o planejamento por janelas, mas sem garantia de ótimo.
+Regras descritas em modelos fixos podem ser compiladas em PDDL equivalente ao escrito à mão, com cerca de um terço das linhas e sem afrouxar a lei, inclusive nos modelos de alternativa e período. O planejamento continua viável com muitas regras, com um planejador de referência e o planejamento por janelas, mas sem garantia de ótimo.
 
 \subsection{O Que Funcionou vs. O Que Não Funcionou}
-A tese inicial, de que o planejamento encontraria planos que um programa procedural não encontra, foi refutada: corrigido, o procedural acha os mesmos planos. O que se sustentou foi o custo de manutenção: diante de regras novas, a correção procedural falha, e o domínio PDDL se adapta sem mudar código. Isso motivou o compilador. Também foram reformulados: a instanciação, que não terminava com sete regras; a heurística padrão $h_{add}$, que gerava turnos até 35\% mais longos; e o planejamento só por janelas, que podia esgotar a supervisão antes da última visita.
+A tese inicial, de que o planejamento encontraria planos que um programa procedural não encontra, foi refutada: corrigido, o procedural acha os mesmos planos. O que se sustentou foi o custo de manutenção diante de regras novas, o que motivou o compilador. Foram reformulados a instanciação, que não terminava com sete regras, a heurística padrão $h_{add}$, com turnos até 35\% mais longos, e o planejamento só por janelas, que podia esgotar a supervisão. O tradutor por modelo de linguagem não atingiu o critério, com 69\% de acertos. Reproduzir o guia num ambiente limpo revelou que o Fast Downward nunca rodava no Windows, defeito já corrigido.
 
 \subsection{Próximos Passos de Pesquisa e Desenvolvimento}
 \begin{itemize}
@@ -299,52 +324,52 @@ A tese inicial, de que o planejamento encontraria planos que um programa procedu
 \begin{thebibliography}{99}
 
 \bibitem{bonet}
-BONET, B.; GEFFNER, H. Planning as heuristic search. \textbf{Artificial Intelligence}, v.~129, n.~1-2, p.~5-33, 2001. DOI: 10.1016/S0004-3702(01)00108-4.
+BONET, B.; GEFFNER, H. Planning as heuristic search. \textbf{Artificial Intelligence}, v.~129, n.~1-2, p.~5-33, 2001. DOI: \href{https://doi.org/10.1016/S0004-3702(01)00108-4}{10.1016/S0004-3702(01)00108-4}.
 
 \bibitem{lei11350}
-BRASIL. \textbf{Lei nº 11.350, de 5 de outubro de 2006}. Brasília, 2006. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11350.htm}. Acesso em: 1 out. 2026.
+BRASIL. \textbf{Lei nº 11.350, de 5 de outubro de 2006}. Regulamenta o § 5º do art. 198 da Constituição, dispõe sobre o aproveitamento de pessoal amparado pelo parágrafo único do art. 2º da Emenda Constitucional nº 51, de 14 de fevereiro de 2006, e dá outras providências. Brasília, DF: Presidência da República, 2006. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11350.htm}. Acesso em: 28 nov. 2026.
 
 \bibitem{lei13595}
-BRASIL. \textbf{Lei nº 13.595, de 5 de janeiro de 2018}. Altera a Lei nº 11.350, de 5 de outubro de 2006. Brasília, 2018. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13595.htm}. Acesso em: 22 set. 2026.
+BRASIL. \textbf{Lei nº 13.595, de 5 de janeiro de 2018}. Altera a Lei nº 11.350, de 5 de outubro de 2006, para dispor sobre a reformulação das atribuições, a jornada e as condições de trabalho, o grau de formação profissional, os cursos de formação técnica e continuada e a indenização de transporte dos profissionais Agentes Comunitários de Saúde e Agentes de Combate às Endemias. Brasília, DF: Presidência da República, 2018. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13595.htm}. Acesso em: 28 nov. 2026.
 
 \bibitem{lgpd}
-BRASIL. \textbf{Lei nº 13.709, de 14 de agosto de 2018}. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, 2018. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm}. Acesso em: 25 nov. 2026.
+BRASIL. \textbf{Lei nº 13.709, de 14 de agosto de 2018}. Lei Geral de Proteção de Dados Pessoais (LGPD). Dispõe sobre a proteção de dados pessoais e altera a Lei nº 12.965, de 23 de abril de 2014 (Marco Civil da Internet). Brasília, DF: Presidência da República, 2018. Disponível em: \url{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm}. Acesso em: 28 nov. 2026.
 
 \bibitem{pnab}
-BRASIL. Ministério da Saúde. \textbf{Portaria GM/MS nº 2.436, de 21 de setembro de 2017}. Aprova a Política Nacional de Atenção Básica. Brasília: Diário Oficial da União, 2017. Disponível em: \url{https://www.in.gov.br/materia/-/asset_publisher/Kujrw0TZC2Mb/content/id/19308123}. Acesso em: 22 set. 2026.
+BRASIL. Ministério da Saúde. \textbf{Portaria GM/MS nº 2.436, de 21 de setembro de 2017}. Aprova a Política Nacional de Atenção Básica, estabelecendo a revisão de diretrizes para a organização da Atenção Básica, no âmbito do Sistema Único de Saúde (SUS). Brasília, DF: Ministério da Saúde, 2017. Disponível em: \url{https://bvsms.saude.gov.br/bvs/saudelegis/gm/2017/prt2436_22_09_2017.html}. Acesso em: 28 nov. 2026.
 
 \bibitem{esus}
-BRASIL. Ministério da Saúde. \textbf{e-SUS Atenção Primária à Saúde: Manual de Uso do Aplicativo e-SUS Território, Versão 3.1}. Brasília: Ministério da Saúde, 2020. Disponível em: \url{https://sisaps.saude.gov.br/esus/upload/docs/manual_utilizacao_aplicativo_esus_aps_territorio.pdf}. Acesso em: 28 set. 2026.
+BRASIL. Ministério da Saúde. Secretaria de Atenção Primária à Saúde. Departamento de Saúde da Família. \textbf{e-SUS Atenção Primária à Saúde: Manual de Uso do Aplicativo e-SUS Território -- Versão 3.1}. Brasília, DF: Ministério da Saúde, 2020. Disponível em: \url{https://sisaps.saude.gov.br/esus/upload/docs/manual_utilizacao_aplicativo_esus_aps_territorio.pdf}. Acesso em: 28 nov. 2026.
 
 \bibitem{bylander}
-BYLANDER, T. The computational complexity of propositional STRIPS planning. \textbf{Artificial Intelligence}, v.~69, n.~1-2, p.~165-204, 1994. DOI: 10.1016/0004-3702(94)90081-7.
+BYLANDER, T. The computational complexity of propositional STRIPS planning. \textbf{Artificial Intelligence}, v.~69, n.~1-2, p.~165-204, 1994. DOI: \href{https://doi.org/10.1016/0004-3702(94)90081-7}{10.1016/0004-3702(94)90081-7}.
 
 \bibitem{croes}
-CROES, G. A. A method for solving traveling-salesman problems. \textbf{Operations Research}, v.~6, n.~6, p.~791-812, 1958. DOI: 10.1287/opre.6.6.791.
+CROES, G. A. A method for solving traveling-salesman problems. \textbf{Operations Research}, v.~6, n.~6, p.~791-812, 1958. DOI: \href{https://doi.org/10.1287/opre.6.6.791}{10.1287/opre.6.6.791}.
 
 \bibitem{fikes}
-FIKES, R. E.; NILSSON, N. J. STRIPS: a new approach to the application of theorem proving to problem solving. \textbf{Artificial Intelligence}, v.~2, n.~3-4, p.~189-208, 1971. DOI: 10.1016/0004-3702(71)90010-5.
+FIKES, R. E.; NILSSON, N. J. STRIPS: a new approach to the application of theorem proving to problem solving. \textbf{Artificial Intelligence}, v.~2, n.~3-4, p.~189-208, 1971. DOI: \href{https://doi.org/10.1016/0004-3702(71)90010-5}{10.1016/0004-3702(71)90010-5}.
 
 \bibitem{pddl}
-GHALLAB, M.; HOWE, A.; KNOBLOCK, C.; McDERMOTT, D.; RAM, A.; VELOSO, M. \textit{et al.} \textbf{PDDL: the Planning Domain Definition Language}. Technical Report CVC TR-98-003/DCS TR-1165. New Haven: Yale Center for Computational Vision and Control, out. 1998.
+GHALLAB, M.; HOWE, A.; KNOBLOCK, C.; McDERMOTT, D.; RAM, A.; VELOSO, M.; WELD, D.; WILKINS, D. \textbf{PDDL: the Planning Domain Definition Language}. Version 1.2. Technical Report CVC TR-98-003/DCS TR-1165. New Haven: Yale Center for Computational Vision and Control, out. 1998. Disponível em: \url{https://www.cs.cmu.edu/~mmv/planning/readings/98aips-PDDL.pdf}. Acesso em: 29 nov. 2026.
 
 \bibitem{helmert2006}
-HELMERT, M. The Fast Downward planning system. \textbf{Journal of Artificial Intelligence Research}, v.~26, p.~191-246, 2006. DOI: 10.1613/jair.1705.
+HELMERT, M. The Fast Downward planning system. \textbf{Journal of Artificial Intelligence Research}, v.~26, p.~191-246, 2006. DOI: \href{https://doi.org/10.1613/jair.1705}{10.1613/jair.1705}.
 
 \bibitem{lmcut}
-HELMERT, M.; DOMSHLAK, C. Landmarks, critical paths and abstractions: what's the difference anyway? In: \textbf{International Conference on Automated Planning and Scheduling (ICAPS)}, v.~19, p.~162-169, 2009. DOI: 10.1609/icaps.v19i1.13370.
-
-\bibitem{nakhost}
-NAKHOST, H.; MÜLLER, M. Action elimination and plan neighborhood graph search: two algorithms for plan improvement. In: \textbf{International Conference on Automated Planning and Scheduling (ICAPS)}, v.~20, p.~121-128, 2010. DOI: 10.1609/icaps.v20i1.13402.
+HELMERT, M.; DOMSHLAK, C. Landmarks, critical paths and abstractions: what's the difference anyway? In: \textbf{Proceedings of the International Conference on Automated Planning and Scheduling (ICAPS)}, v.~19, p.~162-169, 2009. DOI: \href{https://doi.org/10.1609/icaps.v19i1.13370}{10.1609/icaps.v19i1.13370}.
 
 \bibitem{osrm}
-PROJECT OSRM. \textbf{Open Source Routing Machine}. Disponível em: \url{https://project-osrm.org}. Acesso em: 28 set. 2026.
+LUXEN, D.; VETTER, C. Real-time routing with OpenStreetMap data. In: \textbf{Proceedings of the 19th ACM SIGSPATIAL International Conference on Advances in Geographic Information Systems}. New York: ACM, 2011. p.~513-516. DOI: \href{https://doi.org/10.1145/2093973.2094062}{10.1145/2093973.2094062}.
+
+\bibitem{nakhost}
+NAKHOST, H.; MÜLLER, M. Action elimination and plan neighborhood graph search: two algorithms for plan improvement. In: \textbf{Proceedings of the International Conference on Automated Planning and Scheduling (ICAPS)}, v.~20, p.~121-128, 2010. DOI: \href{https://doi.org/10.1609/icaps.v20i1.13402}{10.1609/icaps.v20i1.13402}.
 
 \bibitem{lama}
-RICHTER, S.; WESTPHAL, M. The LAMA planner: guiding cost-based anytime planning with landmarks. \textbf{Journal of Artificial Intelligence Research}, v.~39, p.~127-177, 2010. DOI: 10.1613/jair.2972.
+RICHTER, S.; WESTPHAL, M. The LAMA planner: guiding cost-based anytime planning with landmarks. \textbf{Journal of Artificial Intelligence Research}, v.~39, p.~127-177, 2010. DOI: \href{https://doi.org/10.1613/jair.2972}{10.1613/jair.2972}.
 
 \bibitem{rosenkrantz}
-ROSENKRANTZ, D. J.; STEARNS, R. E.; LEWIS, P. M. An analysis of several heuristics for the traveling salesman problem. \textbf{SIAM Journal on Computing}, v.~6, n.~3, p.~563-581, 1977. DOI: 10.1137/0206041.
+ROSENKRANTZ, D. J.; STEARNS, R. E.; LEWIS II, P. M. An analysis of several heuristics for the traveling salesman problem. \textbf{SIAM Journal on Computing}, v.~6, n.~3, p.~563-581, 1977. DOI: \href{https://doi.org/10.1137/0206041}{10.1137/0206041}.
 
 \end{thebibliography}
 
@@ -355,20 +380,16 @@ Este trabalho foi desenvolvido em dois ciclos da disciplina Projeto em Ciência 
 
 \begin{itemize}
     \item \textbf{Ciclo 2:} Gabriel Pieruccini Knopp, Arthur Andrade da Silva e Izadora Candotti de Oliveira desenvolveram o planejador original: a seleção dos pacientes do turno, o roteamento das visitas, os domínios PDDL legal e estendido, o planejador e a planilha de pacientes. Esse código está preservado na pasta \texttt{PCI-Saude-GroupB} do repositório.
-    \item \textbf{Ciclo 3:} Luis Henrique Caselani Macedo Junior, Manuela Cristina Zen Dalmonte e Vítor Santana Feijó desenvolveram o compilador de regras, a instanciação com poda, o planejamento por janelas com o Fast Downward, a interface web e a avaliação experimental, \pendente{além das extensões para alternativas, restrições de horário e tradução de regras por modelos de linguagem.}
+    \item \textbf{Ciclo 3:} Luis Henrique Caselani Macedo Junior, Manuela Cristina Zen Dalmonte e Vítor Santana Feijó desenvolveram o compilador de regras, a instanciação com poda, o planejamento por janelas com o Fast Downward, a interface web, os modelos de alternativa e período, o tradutor opcional por modelo de linguagem e a avaliação experimental.
 \end{itemize}
 
 % ------------------------------------------------------------------------------
 \appendix
 \section{Guia de Reprodutibilidade}
 
-\begin{instrucao}
-Forneça os comandos e requisitos necessários para executar o código e reproduzir os experimentos descritos.
-\end{instrucao}
+\textbf{Requisitos:} Python 3.11 ou superior, sem dependências obrigatórias. O Fast Downward é opcional, mas necessário para as colunas ``FD'' da Tabela~\ref{tab:acumuladas} e a qualidade das janelas; ele vem do pacote \texttt{up-fast-downward} (1.0.0), compilado para Windows, Linux e macOS. Sem ele, o sistema usa o planejador em Python. No Windows, só a configuração de portfólio do Fast Downward não roda, porque depende de limites de tempo do sistema operacional; os experimentos deste relatório foram reproduzidos nessa plataforma. No Linux, use um ambiente virtual (\texttt{python3 -m venv .venv}). Os comandos abaixo usam \texttt{python}; no Linux e no macOS, o comando costuma ser \texttt{python3}. A tradução (H5) lê a chave de API de um arquivo \texttt{.env}, criado a partir do \texttt{.env.exemplo}; seu resultado varia com o modelo e a data.
 
-\textbf{Requisitos:} Python 3.11 ou superior, sem dependências obrigatórias. O Fast Downward é opcional, mas necessário para reproduzir as colunas ``FD'' da Tabela~\ref{tab:acumuladas} e o experimento de qualidade das janelas; ele é instalado pelo pacote \texttt{up-fast-downward} (versão 1.0.0), que tem versões compiladas para Windows, Linux e macOS. Sem ele, o sistema usa o planejador em Python. No Linux, use um ambiente virtual (\texttt{python3 -m venv .venv}). Os comandos abaixo usam \texttt{python}; no Linux e no macOS, o comando costuma ser \texttt{python3}.
-
-\begin{lstlisting}[language=bash, caption={Instalação e reprodução dos experimentos}]
+\begin{lstlisting}[language=bash, deletekeywords={env}, caption={Instalação e reprodução dos experimentos}]
 # 1. Clonar o repositorio
 git clone https://github.com/vitorsfeijo/PCI-Inovacao-GrupoB.git
 cd PCI-Inovacao-GrupoB/projeto-inovacao-grupoB
@@ -376,19 +397,87 @@ cd PCI-Inovacao-GrupoB/projeto-inovacao-grupoB
 # 2. Instalar o Fast Downward (opcional)
 python -m pip install -r requirements-opcional.txt
 
+# 2b. Chave do modelo de linguagem (opcional, so para a H5)
+cp .env.exemplo .env         # no Windows: copy .env.exemplo .env
+# editar o .env e preencher GEMINI_API_KEY (o .env nao vai para o git)
+
 # 3. Testes automaticos (cerca de 1 min)
 python acs.py testes
 
 # 4. Experimentos
-python acs.py equivalencia   # H1: equivalencia e controle negativo (~3 min)
-python acs.py medicoes       # H2 e H3: Tabelas 1 e 2 (~25 min)
-python acs.py qualidade      # qualidade das janelas, requer o FD (~40 min)
+python acs.py equivalencia   # H2: equivalencia e controle negativo (~3 min)
+python acs.py medicoes       # H3 e H4: Tabelas 1 e 2 (~25 min)
+python acs.py qualidade      # qualidade das janelas, requer o FD (~10 min)
+python acs.py novos-modelos  # alternativa e periodo, requer o FD (~4 min)
+python acs.py traducao       # H5: requer a chave do modelo no .env (~3 min)
+cd ../PCI-Saude-GroupB
+python -m acsplan experimentos --experimento e10   # H1: falsos negativos
+cd ../projeto-inovacao-grupoB
 
 # 5. Planejar um turno com regras e ver o roteiro
 python acs.py planejar exemplos/sinteticas-ciclo2.toml --orcamento 240
 python acs.py web            # interface web em http://localhost:8000
 \end{lstlisting}
 
-O comando \texttt{medicoes} regrava o arquivo \texttt{exemplos/avaliacao/resultados.md}, de onde vêm as Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas}; a opção \texttt{-{}-rapido} usa limites menores, para conferir o script. As regras R1 a R7 estão em \texttt{exemplos/avaliacao/regras/}, e o \texttt{HOWTORUN.md} detalha todas as opções.
+O \texttt{medicoes} regrava \texttt{exemplos/avaliacao/resultados.md}, de onde vêm as Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas} e a Figura~\ref{fig:poda}; o \texttt{HOWTORUN.md} detalha as opções.
+
+% ------------------------------------------------------------------------------
+\section{Interface do Artefato}
+\label{ap:interface}
+
+A interface web (\texttt{python acs.py web}) roda só no computador local e tem quatro abas: Regras, Planejar, Antes $\times$ depois e Mapa. As Figuras~\ref{fig:tela-regras} a~\ref{fig:tela-dia} mostram as telas inteiras, capturadas da versão descrita neste relatório, com regras sintéticas e a planilha de avaliação.
+
+\newcommand{\tela}[1]{\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figuras/#1}}
+
+\begin{figure}[p]
+\centering
+\tela{interface-regras.png}
+\caption{Aba Regras com as três regras sintéticas abertas e o preparo de higienização das mãos em edição: cada campo traz uma explicação e é conferido enquanto se digita.}
+\label{fig:tela-regras}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-traducao.png}
+\caption{Tradutor opcional: a descrição em português virou uma regra de período, adicionada ao rascunho para revisão, ao lado de um exemplo com alternativa e período.}
+\label{fig:tela-traducao}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-planejar.png}
+\caption{Aba Planejar: um turno de cinco pacientes com as regras da equipe. O roteiro traz o horário de chegada, as tarefas de cada visita e a passagem pela UBS para repor material.}
+\label{fig:tela-planejar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-comparar.png}
+\caption{Aba Antes $\times$ depois: o mesmo turno sem e com as regras da equipe, com as tarefas novas destacadas e o atraso que causam em cada visita.}
+\label{fig:tela-comparar}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\tela{interface-mapa.jpg}
+\caption{Aba Mapa: a rota do turno, com a passagem pela UBS tracejada. Mapa: \copyright\ colaboradores do OpenStreetMap.}
+\label{fig:tela-mapa}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,trim=790 2176 195 330,clip]{figuras/interface-dia.png}
+    \caption{Manhã.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,trim=790 110 195 2714,clip]{figuras/interface-dia.png}
+    \caption{Tarde.}
+\end{subfigure}
+\caption{Planejamento do dia com manhã e tarde, com as regras da Figura~\ref{fig:tela-traducao}, inclusive a criada pelo tradutor: a gestante fica de manhã, os acamados à tarde, e a conferência do aparelho aparece antes de cada aferição de pressão.}
+\label{fig:tela-dia}
+\end{figure}
 
 \end{document}

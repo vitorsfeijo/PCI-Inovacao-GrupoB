@@ -23,3 +23,8 @@
 
 26/11/2026
 - Slides da pré-apresentação (semana 4) criados, seguindo as seções do Tech Report
+
+29/11/2026
+- Experimentos com LLM feitos
+- Experimentos com dia e tarde
+- Tech report finalizado

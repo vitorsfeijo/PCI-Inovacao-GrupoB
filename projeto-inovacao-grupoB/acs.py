@@ -17,6 +17,8 @@ Comandos:
     qualidade [--rapido]           qualidade dos planos (precisa do Fast Downward)
     roteiros ROTEIRO PLANILHA r1…  confere um roteiro contra as regras da avaliação
     conferir-teste SESSAO.toml …   confere uma regra do teste com usuários
+    traducao [--repeticoes 3]      tradução de regras por modelo de linguagem (precisa da chave)
+    novos-modelos                  medições da alternativa e do período (precisa do Fast Downward)
 
 `python3 acs.py <comando> --help` mostra as opções de cada um. O código fica
 em backend/; veja HOWTORUN.md.
@@ -35,6 +37,11 @@ if sys.version_info < (3, 11):
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))
 
+# Chave e configuracao do tradutor, se houver um .env ao lado deste arquivo.
+import ambiente  # noqa: E402
+
+ambiente.carregar(BACKEND.parent / ".env")
+
 # Comandos que rodam um script de avaliacao em backend/testes/.
 SCRIPTS = {
     "equivalencia": "testes.equivalencia",
@@ -42,6 +49,8 @@ SCRIPTS = {
     "qualidade": "testes.qualidade_planos",
     "roteiros": "testes.roteiros_avaliacao",
     "conferir-teste": "testes.teste_usuario",
+    "traducao": "testes.traducao_llm",
+    "novos-modelos": "testes.novos_modelos",
 }
 
 

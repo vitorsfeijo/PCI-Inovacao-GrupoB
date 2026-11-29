@@ -71,6 +71,47 @@ class TestSemFastDownward(unittest.TestCase):
         self.assertIn("Busca: planejador do Ciclo 2", info)
 
 
+class TestLimiteDeTempo(unittest.TestCase):
+    """O limite de tempo no Windows e os codigos de saida, sem rodar o Fast Downward."""
+
+    def _resolver(self, codigo, *, limite_pelo_driver):
+        from unittest import mock
+        chamadas = []
+
+        def executar(comando, pasta, limite):
+            chamadas.append(comando)
+            return codigo
+
+        with mock.patch.object(fastdownward, "driver", return_value=Path("fast-downward.py")), \
+                mock.patch.object(fastdownward, "_LIMITE_PELO_DRIVER", limite_pelo_driver), \
+                mock.patch.object(fastdownward, "_executar", side_effect=executar):
+            try:
+                resultado = fastdownward.resolver("d.pddl", "p.pddl", None,
+                                                  configuracao=fastdownward.PRIMEIRO,
+                                                  limite_segundos=5)
+            except RuntimeError as erro:
+                resultado = erro
+        return chamadas[0], resultado
+
+    def test_no_windows_o_limite_nao_vai_para_o_driver(self):
+        comando, _ = self._resolver(None, limite_pelo_driver=False)
+        self.assertNotIn("--overall-time-limit", comando)
+
+    def test_fora_do_windows_o_limite_vai_para_o_driver(self):
+        comando, _ = self._resolver(None, limite_pelo_driver=True)
+        self.assertIn("--overall-time-limit", comando)
+
+    def test_tempo_esgotado_e_timeout(self):
+        _, resultado = self._resolver(None, limite_pelo_driver=False)
+        self.assertFalse(resultado.sucesso)
+        self.assertIn("timeout", resultado.motivo)
+
+    def test_codigo_nao_suportado_e_erro_e_nao_timeout(self):
+        _, resultado = self._resolver(37, limite_pelo_driver=True)
+        self.assertIsInstance(resultado, RuntimeError)
+        self.assertIn("não chegou a rodar", str(resultado))
+
+
 @com_fd
 class TestComFastDownward(unittest.TestCase):
 

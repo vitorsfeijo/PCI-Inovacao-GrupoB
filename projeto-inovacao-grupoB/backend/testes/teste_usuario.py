@@ -56,6 +56,11 @@ def forma(regras: Regras) -> dict[str, list[dict]]:
                        "custo da conferência": e.custo if e.no_inicio_da_visita else None,
                        "preparo": _preparo(preparos[e.preparo], recursos)}
                       for e in regras.exigencias],
+        "alternativa": [{"preparos": sorted((_preparo(preparos[n], recursos) for n in a.preparos),
+                                            key=repr),
+                         "antes de": sorted(a.antes_de)}
+                        for a in regras.alternativas],
+        "periodo": [{"marca": p.marca, "turnos": sorted(p.turnos)} for p in regras.periodos],
     }
 
 

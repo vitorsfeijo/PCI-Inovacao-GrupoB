@@ -1,0 +1,15 @@
+# Controle do F2: so higienizar as maos, sem alternativa.
+
+[[recurso]]
+nome = "alcool"
+capacidade = 3
+custo_reposicao = 3
+texto = "doses de álcool"
+
+[[preparo]]
+nome = "higienizar-maos"
+estado = "maos-higienizadas"
+consome = "alcool"
+custo = 1
+exigido_antes_de = ["glicemia"]
+texto = "Higienizar as mãos"

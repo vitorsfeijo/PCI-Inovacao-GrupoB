@@ -1,0 +1,8 @@
+# Controle do F1: so o kit, sem alternativa.
+
+[[preparo]]
+nome = "conferir-kit"
+estado = "kit-conferido"
+custo = 2
+exigido_antes_de = ["pressao"]
+texto = "Conferir o kit pelo checklist"

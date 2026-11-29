@@ -1,0 +1,8 @@
+# Controle do F1: so o aparelho, sem alternativa.
+
+[[preparo]]
+nome = "conferir-aparelho"
+estado = "aparelho-conferido"
+custo = 1
+exigido_antes_de = ["pressao"]
+texto = "Conferir o aparelho"
