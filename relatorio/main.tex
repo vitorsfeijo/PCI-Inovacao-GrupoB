@@ -15,6 +15,8 @@
 \usepackage[most]{tcolorbox}
 \usepackage{hyperref}
 \usepackage{soulutf8}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
 % --- Destaque de pendências (remover antes da entrega) ---
 \sethlcolor{yellow}
@@ -147,18 +149,18 @@ Como dados clínicos reais são sensíveis, usou-se uma planilha sintética de 1
 \section{Desenvolvimento e Implementação da Solução}
 
 \subsection{Modelagem Computacional e Arquitetura}
-O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; um estado é um conjunto imutável desses inteiros, e cada ação instanciada guarda precondições, adições e remoções como conjuntos. Estoques viram níveis discretos encadeados por um predicado de sucessor, mantendo o domínio em STRIPS~\cite{fikes} sem números.
+O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; um estado é um conjunto imutável desses inteiros, e cada ação instanciada guarda precondições, adições e remoções como conjuntos. Estoques viram níveis discretos, mantendo o domínio em STRIPS~\cite{fikes} sem números. O período age antes da busca: os pacientes são distribuídos entre manhã e tarde, e cada turno vira um problema próprio.
 
 \subsection{Algoritmos e Análise de Custo/Complexidade}
 \begin{itemize}
-    \item \textbf{Compilação:} cada modelo acrescenta predicados, ações ou precondições, com custo linear no número de regras e de ações, exceto $k$ exigências sobre um mesmo procedimento, que geram $2^k$ versões dele.
-    \item \textbf{Instanciação com poda:} em vez de enumerar o produto cartesiano dos parâmetros, liga-os um a um e descarta a combinação assim que uma precondição estática falha. Com sete regras, 4,7 bilhões de combinações viram 9.449 ações.
+    \item \textbf{Compilação:} cada modelo acrescenta predicados, ações ou precondições, com custo linear no número de regras e de ações, exceto exigências e alternativas sobre um mesmo procedimento, que multiplicam suas versões ($2^k$ para $k$ exigências), limitadas a 128.
+    \item \textbf{Instanciação com poda:} liga os parâmetros um a um, descartando a combinação assim que uma precondição estática falha. Com sete regras, 4,7 bilhões de combinações viram 9.449 ações.
     \item \textbf{Busca:} A* com $h_{max}$ (admissível)~\cite{bonet} ou Fast Downward~\cite{helmert2006} com LM-cut~\cite{lmcut}, ambos sobre fila de prioridade. Como o planejamento STRIPS é PSPACE-completo~\cite{bylander}, o planejamento por janelas resolve de forma ótima as próximas $k$ visitas e avança uma por vez: custo linear no número de visitas e exponencial só em $k$.
     \item \textbf{Limpeza:} remove ações redundantes~\cite{nakhost}, sem aumentar o custo.
 \end{itemize}
 
 \subsection{Tratamento e Pré-processamento dos Dados}
-A planilha CSV e os parâmetros JSON são validados na leitura; uma marca sem coluna na planilha é erro. As regras passam por validação em três níveis (campo, regras entre si e conflito com o domínio), com mensagens em português.
+Planilha, parâmetros e regras são validados na leitura, as regras em três níveis (campo, regras entre si e conflito com o domínio), com mensagens em português.
 
 % ------------------------------------------------------------------------------
 \section{Projeto Experimental e Metodologia de Validação}
@@ -178,7 +180,7 @@ Todos os cenários usam dados sintéticos. A adaptação compara o planejador e 
 \section{Resultados Experimentais e Discussão}
 
 \subsection{Apresentação dos Dados Coletados}
-As Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas} mostram cada regra sozinha e as regras acumuladas, no turno de 10 pacientes.
+A Tabela~\ref{tab:regras} mostra cada regra sozinha; a Figura~\ref{fig:poda} e a Tabela~\ref{tab:acumuladas}, as regras acumuladas.
 
 \begin{table}[ht]
 \centering
@@ -203,23 +205,44 @@ G2 acamados tarde  & 4  & 2  & --- & --- & --- \\ \bottomrule
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar, bar width=9pt, width=0.9\linewidth, height=5.2cm,
+    ymode=log, log origin=infty, ymin=100, ymax=5e12,
+    xtick=data, xticklabels={nenhuma, R1, R1--R4, R1--R5, R1--R7, R1--R7 + 3},
+    xticklabel style={font=\small}, yticklabel style={font=\small},
+    ylabel={combinações ou ações}, ylabel style={font=\small},
+    enlarge x limits=0.1, ymajorgrids, grid style={black!12},
+    legend style={font=\small, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+    legend cell align=left]
+\addplot[fill=black!30, draw=black!55] coordinates
+    {(1,33325) (2,1777177) (3,1780564) (4,1782377) (5,4676963922) (6,565907493560)};
+\addplot[fill=primary!75, draw=primary] coordinates
+    {(1,266) (2,1188) (3,1263) (4,1305) (5,9449) (6,90545)};
+\legend{combinações sem poda, ações com poda}
+\end{axis}
+\end{tikzpicture}
+\caption{Regras acumuladas: combinações que a instanciação testaria sem poda e ações geradas com poda (escala logarítmica). Com as sete regras e as três do teste de equivalência, 565.907.493.560 combinações viram 90.545 ações.}
+\label{fig:poda}
+\end{figure}
+
 \begin{table}[ht]
 \centering
-\caption{Regras acumuladas: instanciação e busca (custo do turno em minutos e tempo; limite de 120\,s). A última linha acrescenta as três regras usadas no teste de equivalência.}
+\caption{Regras acumuladas: custo do turno e tempo de cada busca (limite de 120\,s).}
 \label{tab:acumuladas}
 \small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrccc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Regras} & \textbf{Combinações} & \textbf{Ações com poda} & \textbf{A* com $h_{add}$} & \textbf{FD, 1º plano} & \textbf{FD ótimo (LM-cut)} \\ \midrule
-nenhuma          & 33.325          & 266    & 427 min, 0,1\,s  & 412 min, 0,3\,s & 386 min, 0,4\,s \\
-R1               & 1.777.177       & 1.188  & 444 min, 0,6\,s  & 415 min, 0,3\,s & 389 min, 0,7\,s \\
-R1--R4           & 1.780.564       & 1.263  & 537 min, 7,0\,s  & 429 min, 0,3\,s & 401 min, 31\,s \\
-R1--R5           & 1.782.377       & 1.305  & 601 min, 38,5\,s & 479 min, 0,3\,s & $>$ 120\,s \\
-R1--R7           & 4.676.963.922   & 9.449  & $>$ 120\,s       & 486 min, 0,4\,s & $>$ 120\,s \\
-R1--R7 + 3 regras & 565.907.493.560 & 90.545 & $>$ 120\,s      & 550 min, 0,5\,s & $>$ 120\,s \\ \bottomrule
-\end{tabular}%
-}
+\textbf{Regras} & \textbf{A* com $h_{add}$} & \textbf{FD, 1º plano} & \textbf{FD ótimo (LM-cut)} \\ \midrule
+nenhuma           & 427 min, 0,1\,s  & 412 min, 0,3\,s & 386 min, 0,4\,s \\
+R1                & 444 min, 0,6\,s  & 415 min, 0,3\,s & 389 min, 0,7\,s \\
+R1--R4            & 537 min, 7,0\,s  & 429 min, 0,3\,s & 401 min, 31\,s  \\
+R1--R5            & 601 min, 38,5\,s & 479 min, 0,3\,s & $>$ 120\,s      \\
+R1--R7            & $>$ 120\,s       & 486 min, 0,4\,s & $>$ 120\,s      \\
+R1--R7 + 3 regras & $>$ 120\,s       & 550 min, 0,5\,s & $>$ 120\,s      \\ \bottomrule
+\end{tabular}
 \end{table}
 
 \subsection{Validação ou Refutação das Hipóteses}
@@ -228,9 +251,35 @@ R1--R7 + 3 regras & 565.907.493.560 & 90.545 & $>$ 120\,s      & 550 min, 0,5\,s
     \item \textbf{$H_2$ confirmada:} 24 de 24 instâncias equivalentes e as oito alterações acusadas; a alternativa conferiu 12 de 12 propriedades, e o período respeitou os turnos e recusou regras conflitantes.
     \item \textbf{$H_3$ confirmada:} cada linha de TOML evita, em média, cerca de 3 de PDDL, inclusive na alternativa; o período não altera o domínio.
     \item \textbf{$H_4$ confirmada com o Fast Downward:} o primeiro plano sai em até 0,5\,s, e as janelas ($k=3$) dão 430 min em 16\,s com sete regras; somando a alternativa, o roteiro sai em 149\,s.
-    \item \textbf{$H_5$ refutada:} 25 de 36 chamadas corretas (69\%); a validação recusou 8, mas 3 regras erradas passaram, todas mais exigentes que o pedido, o que exige revisão humana.
+    \item \textbf{$H_5$ refutada:} 25 de 36 chamadas corretas (69\%, Figura~\ref{fig:h5}); a validação recusou 8, mas 3 regras erradas passaram, todas mais exigentes que o pedido, o que exige revisão humana.
     \item \textbf{Complexidade empírica:} as combinações crescem multiplicativamente, e a poda as torna tratáveis; a busca ótima salta de 31\,s para mais de 120\,s de quatro para cinco regras, e $k=4$ leva oito vezes mais que $k=3$.
 \end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar stacked, bar width=11pt, width=0.95\linewidth, height=4.8cm,
+    ymin=0, ymax=3, ytick={0,1,2,3},
+    xtick=data, xticklabels={T1, T2, T3, R1, R2, R3, R4, R5, R6, R7, F, G},
+    xticklabel style={font=\small}, yticklabel style={font=\small},
+    ylabel={chamadas (de 3)}, ylabel style={font=\small},
+    enlarge x limits=0.06, ymajorgrids, grid style={black!12},
+    legend style={font=\small, at={(0.5,1.03)}, anchor=south, legend columns=3,
+                  draw=none, /tikz/every even column/.append style={column sep=8pt}},
+    legend cell align=left]
+\addplot[fill=primary!75, draw=primary] coordinates
+    {(1,3) (2,2) (3,0) (4,3) (5,0) (6,2) (7,3) (8,3) (9,0) (10,3) (11,3) (12,3)};
+\addplot[fill=black!25, draw=black!55] coordinates
+    {(1,0) (2,1) (3,1) (4,0) (5,3) (6,0) (7,0) (8,0) (9,3) (10,0) (11,0) (12,0)};
+\addplot[fill=red!65, draw=red!80!black] coordinates
+    {(1,0) (2,0) (3,2) (4,0) (5,0) (6,1) (7,0) (8,0) (9,0) (10,0) (11,0) (12,0)};
+\legend{correta, recusada pela validação, errada e aceita}
+\end{axis}
+\end{tikzpicture}
+\caption{Tradução por modelo de linguagem: desfecho das três chamadas de cada caso. T1 a T3 vêm do teste com usuários, R1 a R7 das regras da avaliação, F é uma alternativa e G um período.}
+\label{fig:h5}
+\end{figure}
 
 \subsection{Discussão Técnica e Limitações Observadas}
 O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, cerca de 5\% acima dele, e o primeiro plano do Fast Downward fica de 7\% a 45\% acima. A rota é escolhida só pela distância, sem considerar as regras, e voltar da UBS à casa não desfaz preparos como a higienização. Os dados são sintéticos.
@@ -257,10 +306,10 @@ O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, c
 \section{Conclusões e Lições Aprendidas do Processo de P\&D}
 
 \subsection{Síntese dos Resultados Técnicos}
-Regras descritas em modelos fixos podem ser compiladas em PDDL equivalente ao escrito à mão, com cerca de um terço das linhas e sem afrouxar a lei. O planejamento continua viável com muitas regras, com um planejador de referência e o planejamento por janelas, mas sem garantia de ótimo.
+Regras descritas em modelos fixos podem ser compiladas em PDDL equivalente ao escrito à mão, com cerca de um terço das linhas e sem afrouxar a lei, inclusive nos modelos de alternativa e período. O planejamento continua viável com muitas regras, com um planejador de referência e o planejamento por janelas, mas sem garantia de ótimo.
 
 \subsection{O Que Funcionou vs. O Que Não Funcionou}
-A tese inicial, de que o planejamento encontraria planos que um programa procedural não encontra, foi refutada: corrigido, o procedural acha os mesmos planos. O que se sustentou foi o custo de manutenção: diante de regras novas, a correção procedural falha, e o domínio PDDL se adapta sem mudar código. Isso motivou o compilador. Também foram reformulados: a instanciação, que não terminava com sete regras; a heurística padrão $h_{add}$, que gerava turnos até 35\% mais longos; e o planejamento só por janelas, que podia esgotar a supervisão antes da última visita.
+A tese inicial, de que o planejamento encontraria planos que um programa procedural não encontra, foi refutada: corrigido, o procedural acha os mesmos planos. O que se sustentou foi o custo de manutenção diante de regras novas, o que motivou o compilador. Foram reformulados a instanciação, que não terminava com sete regras, a heurística padrão $h_{add}$, com turnos até 35\% mais longos, e o planejamento só por janelas, que podia esgotar a supervisão. O tradutor por modelo de linguagem não atingiu o critério, com 69\% de acertos. Reproduzir o guia num ambiente limpo revelou que o Fast Downward nunca rodava no Windows, defeito já corrigido.
 
 \subsection{Próximos Passos de Pesquisa e Desenvolvimento}
 \begin{itemize}
@@ -337,15 +386,19 @@ Este trabalho foi desenvolvido em dois ciclos da disciplina Projeto em Ciência 
 \appendix
 \section{Guia de Reprodutibilidade}
 
-\textbf{Requisitos:} Python 3.11 ou superior, sem dependências obrigatórias. O Fast Downward é opcional, mas necessário para reproduzir as colunas ``FD'' da Tabela~\ref{tab:acumuladas} e o experimento de qualidade das janelas; ele é instalado pelo pacote \texttt{up-fast-downward} (versão 1.0.0), que tem versões compiladas para Windows, Linux e macOS. Sem ele, o sistema usa o planejador em Python. No Windows, só a configuração de portfólio do Fast Downward não roda, porque depende de limites de tempo do sistema operacional; os experimentos deste relatório foram reproduzidos nessa plataforma. No Linux, use um ambiente virtual (\texttt{python3 -m venv .venv}). Os comandos abaixo usam \texttt{python}; no Linux e no macOS, o comando costuma ser \texttt{python3}.
+\textbf{Requisitos:} Python 3.11 ou superior, sem dependências obrigatórias. O Fast Downward é opcional, mas necessário para as colunas ``FD'' da Tabela~\ref{tab:acumuladas} e a qualidade das janelas; ele vem do pacote \texttt{up-fast-downward} (1.0.0), compilado para Windows, Linux e macOS. Sem ele, o sistema usa o planejador em Python. No Windows, só a configuração de portfólio do Fast Downward não roda, porque depende de limites de tempo do sistema operacional; os experimentos deste relatório foram reproduzidos nessa plataforma. No Linux, use um ambiente virtual (\texttt{python3 -m venv .venv}). Os comandos abaixo usam \texttt{python}; no Linux e no macOS, o comando costuma ser \texttt{python3}. A tradução (H5) lê a chave de API de um arquivo \texttt{.env}, criado a partir do \texttt{.env.exemplo}; seu resultado varia com o modelo e a data.
 
-\begin{lstlisting}[language=bash, caption={Instalação e reprodução dos experimentos}]
+\begin{lstlisting}[language=bash, deletekeywords={env}, caption={Instalação e reprodução dos experimentos}]
 # 1. Clonar o repositorio
 git clone https://github.com/vitorsfeijo/PCI-Inovacao-GrupoB.git
 cd PCI-Inovacao-GrupoB/projeto-inovacao-grupoB
 
 # 2. Instalar o Fast Downward (opcional)
 python -m pip install -r requirements-opcional.txt
+
+# 2b. Chave do modelo de linguagem (opcional, so para a H5)
+cp .env.exemplo .env         # no Windows: copy .env.exemplo .env
+# editar o .env e preencher GEMINI_API_KEY (o .env nao vai para o git)
 
 # 3. Testes automaticos (cerca de 1 min)
 python acs.py testes
@@ -365,6 +418,6 @@ python acs.py planejar exemplos/sinteticas-ciclo2.toml --orcamento 240
 python acs.py web            # interface web em http://localhost:8000
 \end{lstlisting}
 
-O comando \texttt{medicoes} regrava o arquivo \texttt{exemplos/avaliacao/resultados.md}, de onde vêm as Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas}; a opção \texttt{-{}-rapido} usa limites menores, para conferir o script. As regras R1 a R7 estão em \texttt{exemplos/avaliacao/regras/}, e o \texttt{HOWTORUN.md} detalha todas as opções.
+O \texttt{medicoes} regrava \texttt{exemplos/avaliacao/resultados.md}, de onde vêm as Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas} e a Figura~\ref{fig:poda}; o \texttt{HOWTORUN.md} detalha as opções.
 
 \end{document}
