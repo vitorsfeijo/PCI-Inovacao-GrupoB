@@ -99,10 +99,6 @@
 
 \begin{abstract}
 \noindent
-\textbf{Resumo.} 
-\begin{instrucao}
-O resumo deve sintetizar o ciclo completo de P\&D (máximo de 250 palavras): (1) O problema real investigado; (2) As hipóteses centrais de solução; (3) A implementação computacional (estruturas de dados e algoritmos); e (4) A metodologia experimental, com os principais resultados e conclusões obtidas.
-\end{instrucao}
 O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) precisa conciliar a ordem das visitas, as condições da Lei 11.350/2006 e materiais finitos, repostos apenas na Unidade Básica de Saúde. Este relatório apresenta um sistema que modela essas condições em PDDL, de modo que o planejamento automatizado incorpore regras novas sem alterar código. Como escrever cada regra exige dominar PDDL, a hipótese central é que regras descritas em modelos fixos (recurso, preparo, pré-requisito, consumo, exigência por paciente, alternativa e período) podem ser compiladas de forma determinística em PDDL equivalente ao escrito à mão, com menos esforço e sem inviabilizar o planejamento. Implementou-se um compilador que estende um domínio legal travado, instanciação com poda, planejamento por janelas com o Fast Downward e uma interface web para escrever regras e visualizar o roteiro. Na avaliação, com regras e pacientes sintéticos, três regras escritas à mão em PDDL, reescritas como modelos, reproduziram o domínio original em 24 de 24 instâncias; sete regras novas exigiram de 7 a 18 linhas de TOML, contra 13 a 60 linhas de PDDL, e acrescentaram de 1 a 9 minutos a um turno ótimo de 386 minutos. Com as sete regras e 10 pacientes, o roteiro é obtido em cerca de 30 segundos. Opcionalmente, um modelo de linguagem sugere regras nesses modelos a partir de uma descrição em português, sujeitas à mesma validação; ele acertou 69\% das chamadas, o que exige revisão humana.
 \\[0.3cm]
 \textbf{Palavras-chave:} Agentes Comunitários de Saúde; Atenção Primária à Saúde; Planejamento Automatizado; PDDL; Compilação de Regras; Modelos de Linguagem.
@@ -114,10 +110,6 @@ O planejamento das visitas domiciliares do Agente Comunitário de Saúde (ACS) p
 
 % ------------------------------------------------------------------------------
 \section{Contexto e Definição do Problema}
-
-\begin{instrucao}
-Apresente o cenário prático real que motivou a investigação e a formalização computacional do problema.
-\end{instrucao}
 
 Na Atenção Primária à Saúde do SUS, cada Agente Comunitário de Saúde (ACS) responde por uma microárea e realiza visitas domiciliares com periodicidade definida pela equipe~\cite{pnab}. Planejar um turno de visitas não se reduz a escolher um percurso: procedimentos como aferir a pressão e medir a glicemia exigem curso técnico, equipamento e assistência de profissional de nível superior (art.~3º, §~4º, da Lei 11.350/2006~\cite{lei11350,lei13595}), e os insumos consumidos só são repostos na Unidade Básica de Saúde (UBS). Cada equipe adota ainda regras próprias, como higienizar as mãos antes dos procedimentos ou usar máscara N95 com pacientes com suspeita de tuberculose. Modeladas como um domínio PDDL~\cite{pddl}, as condições legais são cumpridas pelo planejador sem código específico, mas cada regra nova exige editar o domínio em vários pontos, o que restringe sua manutenção a quem programa.
 
@@ -132,10 +124,6 @@ Como dados clínicos reais são sensíveis, usou-se uma planilha sintética de 1
 
 % ------------------------------------------------------------------------------
 \section{Formulação das Hipóteses de Solução}
-
-\begin{instrucao}
-Uma hipótese em computação experimental deve ser mensurável, precisa e passível de validação/falsificação. Defina o que o grupo esperava observar antes de realizar os experimentos.
-\end{instrucao}
 
 \subsection{Hipóteses Formuladas}
 \begin{itemize}
@@ -158,10 +146,6 @@ Uma hipótese em computação experimental deve ser mensurável, precisa e pass�
 % ------------------------------------------------------------------------------
 \section{Desenvolvimento e Implementação da Solução}
 
-\begin{instrucao}
-Descreva a realização técnica: como as entidades reais foram mapeadas em estruturas de dados e quais algoritmos foram desenvolvidos.
-\end{instrucao}
-
 \subsection{Modelagem Computacional e Arquitetura}
 O sistema é um \textit{pipeline}: seleção dos pacientes, roteamento (vizinho mais próximo~\cite{rosenkrantz} com 2-opt~\cite{croes}), compilação das regras, busca do plano, limpeza e geração do roteiro. As regras, em TOML, são aplicadas sobre o domínio legal, que nunca é alterado. Na busca, uma tabela \textit{hash} dá a cada fato um inteiro; um estado é um conjunto imutável desses inteiros, e cada ação instanciada guarda precondições, adições e remoções como conjuntos. Estoques viram níveis discretos encadeados por um predicado de sucessor, mantendo o domínio em STRIPS~\cite{fikes} sem números.
 
@@ -179,10 +163,6 @@ A planilha CSV e os parâmetros JSON são validados na leitura; uma marca sem co
 % ------------------------------------------------------------------------------
 \section{Projeto Experimental e Metodologia de Validação}
 
-\begin{instrucao}
-Descreva com rigor o protocolo experimental para assegurar a reprodutibilidade dos resultados.
-\end{instrucao}
-
 \subsection{Ambiente Experimental e Variáveis}
 \begin{itemize}
     \item \textbf{Ambiente:} Intel Core Ultra 5 245KF (14 núcleos), 16\,GB de RAM, Windows 11, Python 3.15 e Fast Downward 1.0.0 (\texttt{up-fast-downward}), num clone limpo do repositório.
@@ -196,10 +176,6 @@ Todos os cenários usam dados sintéticos. A adaptação compara o planejador e 
 
 % ------------------------------------------------------------------------------
 \section{Resultados Experimentais e Discussão}
-
-\begin{instrucao}
-Apresente os dados quantitativos em tabelas e gráficos, confrontando-os diretamente com as hipóteses formuladas na Seção 2.
-\end{instrucao}
 
 \subsection{Apresentação dos Dados Coletados}
 As Tabelas~\ref{tab:regras} e~\ref{tab:acumuladas} mostram cada regra sozinha e as regras acumuladas, no turno de 10 pacientes.
@@ -262,10 +238,6 @@ O ótimo com muitas regras é desconhecido: os 430 min estão, por estimativa, c
 % ------------------------------------------------------------------------------
 \section{Análise de Impacto e Transferência Tecnológica}
 
-\begin{instrucao}
-Esta seção avalia o valor gerado além do laboratório. Como a solução computacional impacta a sociedade, a gestão de dados e qual é o caminho para sua aplicação prática?
-\end{instrucao}
-
 \subsection{Análise Multidimensional de Impacto}
 \begin{itemize}
     \item \textbf{Impacto Social:} beneficia diretamente o ACS e a equipe de Saúde da Família, que mantêm as próprias regras sem depender de quem programa, e indiretamente os pacientes, visitados conforme a lei e os protocolos.
@@ -283,10 +255,6 @@ Esta seção avalia o valor gerado além do laboratório. Como a solução compu
 
 % ------------------------------------------------------------------------------
 \section{Conclusões e Lições Aprendidas do Processo de P\&D}
-
-\begin{instrucao}
-Sintetize os aprendizados do ciclo de P\&D: o que deu certo, o que não funcionou e quais seriam as próximas investigações.
-\end{instrucao}
 
 \subsection{Síntese dos Resultados Técnicos}
 Regras descritas em modelos fixos podem ser compiladas em PDDL equivalente ao escrito à mão, com cerca de um terço das linhas e sem afrouxar a lei. O planejamento continua viável com muitas regras, com um planejador de referência e o planejamento por janelas, mas sem garantia de ótimo.
@@ -368,10 +336,6 @@ Este trabalho foi desenvolvido em dois ciclos da disciplina Projeto em Ciência 
 % ------------------------------------------------------------------------------
 \appendix
 \section{Guia de Reprodutibilidade}
-
-\begin{instrucao}
-Forneça os comandos e requisitos necessários para executar o código e reproduzir os experimentos descritos.
-\end{instrucao}
 
 \textbf{Requisitos:} Python 3.11 ou superior, sem dependências obrigatórias. O Fast Downward é opcional, mas necessário para reproduzir as colunas ``FD'' da Tabela~\ref{tab:acumuladas} e o experimento de qualidade das janelas; ele é instalado pelo pacote \texttt{up-fast-downward} (versão 1.0.0), que tem versões compiladas para Windows, Linux e macOS. Sem ele, o sistema usa o planejador em Python. No Windows, só a configuração de portfólio do Fast Downward não roda, porque depende de limites de tempo do sistema operacional; os experimentos deste relatório foram reproduzidos nessa plataforma. No Linux, use um ambiente virtual (\texttt{python3 -m venv .venv}). Os comandos abaixo usam \texttt{python}; no Linux e no macOS, o comando costuma ser \texttt{python3}.
 
