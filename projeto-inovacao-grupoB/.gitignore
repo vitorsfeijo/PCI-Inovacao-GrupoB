@@ -3,5 +3,8 @@ __pycache__/
 backend/acsplan/dados/cache_osrm/
 .venv/
 
+# chave e configuracao do tradutor (o modelo publico e o .env.exemplo)
+.env
+
 # regras de teste criadas com o assistente (nome usado nos exemplos do HOWTORUN)
 /minhas-regras.toml

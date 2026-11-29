@@ -5,3 +5,4 @@ relatorio/*.toc
 relatorio/*.synctex.gz
 relatorio/*.pdf
 relatorio/latex_aux/
+.env

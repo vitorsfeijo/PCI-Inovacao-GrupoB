@@ -36,6 +36,11 @@ if sys.version_info < (3, 11):
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))
 
+# Chave e configuracao do tradutor, se houver um .env ao lado deste arquivo.
+import ambiente  # noqa: E402
+
+ambiente.carregar(BACKEND.parent / ".env")
+
 # Comandos que rodam um script de avaliacao em backend/testes/.
 SCRIPTS = {
     "equivalencia": "testes.equivalencia",
