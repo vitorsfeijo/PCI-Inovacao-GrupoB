@@ -1,0 +1,6 @@
+# Gabarito do caso G (periodo). A marca precisa ser exatamente "gestante",
+# porque vem da coluna gestante da planilha.
+[[periodo]]
+nome = "gestantes-pela-manha"
+marca = "gestante"
+turnos = ["manha"]

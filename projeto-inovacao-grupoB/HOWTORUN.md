@@ -420,6 +420,18 @@ janela) e também são pulados sem eles; outro navegador pode ser indicado com
 | `python acs.py qualidade` | qualidade dos planos: configurações do FD × janelas (precisa do FD; `--rapido`) | ~40 min |
 | `python acs.py roteiros ROTEIRO PLANILHA r1 ...` | confere um roteiro contra o esperado de cada regra da avaliação | segundos |
 | `python acs.py conferir-teste SESSAO.toml --tarefa t1` | confere uma regra do teste com usuário contra o gabarito | segundos |
+| `python acs.py traducao` | tradução de regras pelo modelo de linguagem; grava [`exemplos/avaliacao/traducao/resultados.md`](exemplos/avaliacao/traducao/) (precisa do provedor configurado, como na aba Regras) | ~3 min |
+
+**Tradução por modelo de linguagem (hipótese H5).** Os 12 casos ficam em
+[`exemplos/avaliacao/traducao/casos.toml`](exemplos/avaliacao/traducao/casos.toml):
+uma descrição em português e um gabarito para cada um (as três tarefas do
+teste com usuários, as regras R1 a R7, uma alternativa e um período). O
+comando usa o mesmo tradutor e a mesma validação da interface e confere cada
+sugestão contra o gabarito ignorando nomes e textos. Configure o provedor com
+as variáveis da seção da aba Regras antes de rodar. Opções: `--repeticoes N`
+(chamadas por caso, padrão 3), `--casos t1 r4 f` (só alguns casos) e
+`--pausa S` (segundos entre chamadas, padrão 4). Além da tabela, grava
+`respostas.jsonl` com cada resposta, sem a chave.
 
 O teste com usuários tem protocolo próprio:
 [`exemplos/avaliacao/teste-usuario/PROTOCOLO.md`](exemplos/avaliacao/teste-usuario/PROTOCOLO.md).

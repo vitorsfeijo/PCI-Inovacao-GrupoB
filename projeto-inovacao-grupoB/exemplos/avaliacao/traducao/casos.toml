@@ -1,0 +1,102 @@
+# Casos do experimento de tradução por modelo de linguagem (hipótese H5).
+#
+# Cada caso tem uma descrição em português, como uma pessoa da equipe a
+# escreveria, e o gabarito em TOML. A descrição traz todos os números que a
+# regra precisa, para que o modelo não tenha de inventar valores. O gabarito
+# é comparado com a regra sugerida IGNORANDO nomes e textos (veja
+# backend/testes/teste_usuario.py, função comparar).
+#
+# T1 a T3 reaproveitam as tarefas do teste com usuários (TAREFAS.md).
+# R1 a R7 reaproveitam as regras da avaliação (exemplos/avaliacao/regras/).
+# F e G cobrem os modelos de alternativa e de período.
+# Todas as regras são SINTÉTICAS.
+
+[[caso]]
+id = "t1"
+gabarito = "../teste-usuario/gabarito-t1.toml"
+descricao = """Antes de conferir a caderneta de vacinação, o ACS precisa ligar o tablet do \
+e-SUS. Ligar leva 2 minutos. Depois de ligado, o tablet fica ligado o turno inteiro: \
+não precisa ligar de novo em cada casa."""
+
+[[caso]]
+id = "t2"
+gabarito = "../teste-usuario/gabarito-t2.toml"
+descricao = """Antes de aferir a pressão, o ACS precisa limpar o manguito com um lenço \
+umedecido. Cada limpeza gasta um lenço. O ACS leva 10 lenços por saída, e repor os \
+lenços na UBS leva 3 minutos. Limpar leva 1 minuto e precisa ser feito de novo em \
+cada casa."""
+
+[[caso]]
+id = "t3"
+gabarito = "../teste-usuario/gabarito-t3.toml"
+descricao = """Pacientes com ferida exposta só podem ser pesados e medidos (peso e altura) \
+depois que o ACS calçar luvas. Os outros pacientes não precisam. Na planilha de \
+pacientes, quem tem ferida exposta está marcado na coluna ferida_exposta. O ACS leva \
+6 pares de luvas por saída, e repor na UBS leva 3 minutos. Calçar leva 1 minuto, e as \
+luvas são descartadas ao sair de cada casa."""
+
+[[caso]]
+id = "r1"
+gabarito = "../regras/r1-lancetas.toml"
+descricao = """Cada medição de glicemia capilar usa uma lanceta descartável. O ACS leva 4 \
+lancetas por saída, e repor as lancetas na UBS leva 3 minutos."""
+
+[[caso]]
+id = "r2"
+gabarito = "../regras/r2-termometro.toml"
+descricao = """Antes de aferir a temperatura, o ACS precisa desinfetar o termômetro com um \
+sachê de álcool 70%. Desinfetar leva 1 minuto e gasta um sachê. O ACS leva 4 sachês \
+por saída, e repor na UBS leva 3 minutos. Ao sair de cada casa, é preciso desinfetar \
+de novo."""
+
+[[caso]]
+id = "r3"
+gabarito = "../regras/r3-balanca.toml"
+descricao = """Antes da primeira verificação antropométrica (peso e altura) do turno, o ACS \
+precisa zerar a balança portátil. Zerar leva 2 minutos e vale para o turno inteiro: \
+não precisa zerar de novo em cada casa."""
+
+[[caso]]
+id = "r4"
+gabarito = "../regras/r4-avental.toml"
+descricao = """Pacientes acamados, marcados na coluna exige_avental da planilha, só podem ter \
+a visita iniciada depois que o ACS vestir um avental descartável. Vestir leva 2 \
+minutos e gasta um avental, que é descartado ao sair da casa. O ACS leva 1 avental \
+por saída, e repor na UBS leva 3 minutos. Conferir o avental na porta leva 1 minuto."""
+
+[[caso]]
+id = "r5"
+gabarito = "../regras/r5-n95.toml"
+descricao = """Pacientes com suspeita de tuberculose, marcados na coluna suspeita_tuberculose \
+da planilha, só podem ter a visita iniciada depois que o ACS colocar uma máscara N95. \
+Colocar leva 2 minutos e gasta uma máscara, que é descartada ao sair da casa. O ACS \
+leva 2 máscaras por saída, e repor na UBS leva 3 minutos. Conferir a máscara na porta \
+leva 1 minuto."""
+
+[[caso]]
+id = "r6"
+gabarito = "../regras/r6-luvas-gestante.toml"
+descricao = """Em gestantes, marcadas na coluna gestante da planilha, o ACS precisa calçar \
+luvas de procedimento antes da glicemia capilar. Nos outros pacientes e nos outros \
+procedimentos, não precisa. Calçar leva 1 minuto e gasta um par, e as luvas são \
+descartadas ao sair de cada casa. O ACS leva 4 pares por saída, e repor na UBS leva \
+3 minutos."""
+
+[[caso]]
+id = "r7"
+gabarito = "../regras/r7-algodao.toml"
+descricao = """Cada glicemia capilar gasta 2 bolas de algodão, e cada aferição de temperatura \
+gasta 1. O ACS leva 6 bolas de algodão por saída, e repor na UBS leva 3 minutos."""
+
+[[caso]]
+id = "f"
+gabarito = "gabarito-alternativa.toml"
+descricao = """Antes de aferir a pressão, o ACS precisa ter conferido o aparelho, o que leva \
+1 minuto, ou ter feito a conferência pelo checklist do kit, que leva 2 minutos. Basta \
+uma das duas, e a que for feita precisa ser refeita em cada casa."""
+
+[[caso]]
+id = "g"
+gabarito = "gabarito-periodo.toml"
+descricao = """Gestantes, marcadas na coluna gestante da planilha, só podem ser visitadas no \
+turno da manhã."""
