@@ -1,0 +1,630 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{graphicx,array,tikz,alltt,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,shadows}
+\pgfplotsset{compat=1.18}
+\usetheme{Singapore}
+
+% Mesmo design das semanas 1, 2 e 4 (slides/semana-0N/*.tex).
+% Figuras reaproveitadas, sem duplicar: o fluxo e as capturas da semana 2
+% (../semana-02/figs) e as capturas do relatorio (../../relatorio/figuras).
+% Numeros: relatorio tecnico (relatorio/main.tex) e, para o Ciclo 2,
+% PCI-Saude-GroupB/README.md, docs/06 e a apresentacao final do Ciclo 2.
+% Compilar: sh compilar.sh (Linux) ou compilar.ps1 (Windows).
+\definecolor{ink}{HTML}{202124}
+\definecolor{muted}{HTML}{666666}
+\definecolor{blue}{RGB}{30,80,160}
+\definecolor{green}{RGB}{30,130,60}
+\definecolor{red}{RGB}{190,60,60}
+\definecolor{orange}{RGB}{200,110,20}
+\definecolor{light}{HTML}{E8E8E8}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=blue}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{framesubtitle}{size=\large}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{page number in head/foot}{size=\small}
+\newcommand{\muted}[1]{{\small\color{muted}#1\par}}
+
+% caixa com altura minima (caixas lado a lado ficam iguais), sem hifenizacao
+\newcommand{\caixacor}[4]{%   cor, largura, altura minima, texto
+  \begin{tikzpicture}
+    \node[draw=#1!50,fill=#1!6,rounded corners=3pt,text width=#2,minimum height=#3,
+          inner sep=8pt,align=left,
+          execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}] {#4};
+  \end{tikzpicture}}
+\newcommand{\caixaalta}[3]{\caixacor{blue}{#1}{#2}{#3}}
+\newcommand{\caixa}[2]{\caixaalta{#1}{0pt}{#2}}
+
+% cartao de resultado, com faixa de titulo (como nas semanas 2 e 4)
+\newcommand{\resultadocor}[4]{%  cor, titulo, numero, texto
+  \begin{tikzpicture}[baseline=0pt]
+    \def\L{4.25cm}\def\A{4.45cm}
+    \draw[draw=#1!40,fill=#1!5,rounded corners=4pt] (0,0) rectangle (\L,-\A);
+    \fill[#1,rounded corners=4pt] (0,0) rectangle (\L,-9mm);
+    \fill[#1] (0,-5mm) rectangle (\L,-9mm);
+    \node[text=white,font=\large\bfseries] at (.5*\L,-4.5mm) {#2};
+    \node[anchor=north,text width=\L-8mm,align=center,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}] at (.5*\L,-13mm)
+      {{\Large\bfseries\color{#1}#3\par}\vspace{3mm}
+       {\color{muted}\rule{12mm}{.6pt}\par}\vspace{2mm}
+       {\small #4}};
+  \end{tikzpicture}}
+\newcommand{\resultado}[3]{\resultadocor{blue}{#1}{#2}{#3}}
+
+% caixa de codigo com moldura colorida
+\newcommand{\codigo}[2]{%   cor, conteudo (uma lrbox)
+  \begin{tikzpicture}
+    \node[draw=#1,line width=1pt,fill=#1!5,rounded corners=3pt,inner sep=6pt] {#2};
+  \end{tikzpicture}}
+
+% captura de tela com moldura fina (como na semana 2)
+\newcommand{\captura}[2]{%
+  \begin{tikzpicture}
+    \node[draw=light,line width=.8pt,inner sep=0pt] {\includegraphics[#1]{#2}};
+  \end{tikzpicture}}
+
+% um dos modelos de regra: cor, largura, titulo, exemplo
+\newcommand{\modelo}[4]{\caixacor{#1}{#2}{25mm}{{\small\color{#1}\bfseries #3\par}\vspace{1mm}{\small #4}}}
+
+\title[Apresentação final]{Da Regra ao Roteiro}
+\subtitle{Planejamento automatizado de visitas domiciliares do ACS}
+\author[Grupo B]{Luís Macêdo \and Manuela Dalmonte \and Vítor Feijó}
+\date{INF99003 -- Ciclo 3 -- Grupo B\\Semana 5 | Apresentação final}
+\hypersetup{pdfauthor={Luís Macêdo; Manuela Dalmonte; Vítor Feijó}}
+
+\begin{document}
+
+% 1 — Capa.
+\begin{frame}[c]
+  \titlepage
+\end{frame}
+
+% ==============================================================================
+\section{Contexto}
+% 2 — O ACS e o turno de visitas.
+\begin{frame}{Um turno de visitas do ACS}
+  \begin{columns}[T,onlytextwidth]
+    \column{.46\textwidth}
+    \centering
+    {\large\color{blue}O contexto\par}
+    \vspace{3mm}
+    \caixaalta{.92\textwidth}{14mm}{Na Atenção Primária do SUS, cada Agente Comunitário de Saúde responde por uma \textbf{microárea}}\par
+    \vspace{2mm}
+    \caixaalta{.92\textwidth}{14mm}{Visita as famílias em turnos de cerca de \textbf{4 horas}, com periodicidade definida pela equipe}\par
+    \vspace{2mm}
+    \caixaalta{.92\textwidth}{14mm}{Leva insumos que só são repostos na \textbf{Unidade Básica de Saúde}}
+    \column{.50\textwidth}
+    \centering
+    {\large\color{blue}Antes de sair, o ACS decide\par}
+    \vspace{3mm}
+    \caixacor{orange}{.92\textwidth}{14mm}{\large Quem visitar, e em que ordem?}\par
+    \vspace{2mm}
+    \caixacor{orange}{.92\textwidth}{14mm}{\large O que levar, e o material dá para todos?}\par
+    \vspace{2mm}
+    \caixacor{orange}{.92\textwidth}{14mm}{\large O que fazer em cada casa, e com quem?}
+  \end{columns}
+\end{frame}
+
+% 3 — A lei ja tem a forma de uma acao de planejamento.
+\newsavebox{\acaolei}
+\begin{frame}[fragile]{A lei já tem a forma de uma ação}
+\begin{lrbox}{\acaolei}\begin{minipage}{6.2cm}\scriptsize
+\begin{alltt}
+(:action aferir-pressao-arterial
+  :precondition (and
+    (curso-tecnico-concluido ?ag)
+    (equipamento-disponivel ?ag)
+    (supervisao-ativa ?ag))
+  :effect (and
+    (pa-ok ?p)
+    (pendencia-encaminhamento ?p)))
+\end{alltt}
+\end{minipage}\end{lrbox}%
+  \begin{columns}[c,onlytextwidth]
+    \column{.47\textwidth}
+    \caixacor{muted}{.92\textwidth}{0pt}{\small\itshape ``desde que o ACS tenha concluído \textbf{curso técnico} e tenha disponíveis os \textbf{equipamentos} adequados, são atividades do Agente [\ldots] \textbf{assistidas por profissional} de saúde de nível superior [\ldots] a aferição da pressão arterial [\ldots], \textbf{encaminhando} o paciente para a unidade de saúde de referência''}\par
+    \vspace{1mm}
+    \muted{Lei 11.350/2006, art. 3º, § 4º (redação da Lei 13.595/2018)}
+    \column{.04\textwidth}
+    \centering{\Large\color{blue}$\rightarrow$}
+    \column{.47\textwidth}
+    \centering
+    \codigo{blue}{\usebox{\acaolei}}\par
+    \vspace{2mm}
+    \muted{Trecho do domínio PDDL legal do Ciclo 2}
+  \end{columns}
+  \vspace{4mm}
+  \centering
+  \caixa{.9\textwidth}{\centering ``Só se A, B e C; e executar obriga Y'' é exatamente uma ação de \textbf{planejamento automatizado} (STRIPS/PDDL)}
+\end{frame}
+
+% 4 — O problema.
+\begin{frame}{O problema}
+  \begin{columns}[T,onlytextwidth]
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{30mm}{\textbf{A lei}\\Pressão e glicemia exigem curso técnico, equipamento e supervisão}
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{30mm}{\textbf{Os materiais}\\Insumos finitos: uma decisão na 3ª visita pode inviabilizar a 7ª}
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{30mm}{\textbf{A equipe}\\Regras próprias: higienizar as mãos, N95 na suspeita de tuberculose}
+  \end{columns}
+  \vspace{5mm}
+  \centering
+  \caixacor{red}{.94\textwidth}{0pt}{\centering\large Um roteirizador resolve o percurso. Mas \textbf{aquela sequência de atendimentos é executável sem violar a norma?}}\par
+  \vspace{3mm}
+  \muted{Dados sintéticos em todo o projeto: pacientes fictícios, só as coordenadas são reais.}
+\end{frame}
+
+% ==============================================================================
+\section{Trajetória}
+% 5 — Linha do tempo dos dois ciclos (datas dos commits e das apresentacoes).
+\newcommand{\ev}[5]{% x, cor, data, texto, lado (1 acima, -1 abaixo)
+  \fill[#2] (#1,0) circle (1.3mm);
+  \draw[#2!60,line width=.6pt] (#1,{#5*.16}) -- (#1,{#5*.55});
+  \node[anchor={\ifnum#5=1 south\else north\fi},text width=21mm,align=center,font=\scriptsize,inner sep=1pt]
+    at (#1,{#5*.6}) {{\bfseries\color{#2}#3}\\#4};}
+\begin{frame}{A trajetória em dois ciclos}
+  \centering
+  \begin{tikzpicture}[x=.95cm,y=1cm]
+    \draw[muted!70,line width=2.5pt] (0,0) -- (4.9,0);
+    \draw[blue!70,line width=2.5pt] (5.7,0) -- (13.8,0);
+    \draw[muted!50,line width=1pt,dashed] (4.9,0) -- (5.7,0);
+    \node[font=\small\bfseries,color=muted] at (2.4,-2.3) {Ciclo 2 -- outro Grupo B};
+    \node[font=\small\bfseries,color=blue] at (10.0,-2.3) {Ciclo 3 -- nós};
+    \ev{0.3}{muted}{12/09}{Início do projeto}{1}
+    \ev{1.6}{muted}{22/09}{Protótipo: rota + PDDL}{-1}
+    \ev{2.9}{muted}{01/10}{Experimentos que tentam derrubar a tese}{1}
+    \ev{4.4}{muted}{09/10}{Apresentação final do Ciclo 2}{-1}
+    \ev{6.0}{blue}{05/11}{Pitch: herdamos o planejador}{1}
+    \ev{7.3}{blue}{09/11}{Compilador de regras e interface web}{-1}
+    \ev{8.6}{blue}{10/11}{Semana 2: a inovação}{1}
+    \ev{9.9}{blue}{25/11}{Relatório preliminar}{-1}
+    \ev{11.2}{blue}{27/11}{Pré-apresentação: ou, turnos, tradução}{1}
+    \ev{12.5}{blue}{29/11}{Experimento da tradução, relatório final}{-1}
+    \ev{13.8}{green}{04/12}{Apresentação final}{1}
+  \end{tikzpicture}
+\end{frame}
+
+% 6 — O que o Ciclo 2 construiu.
+\newcommand{\camada}[3]{\caixaalta{.80\textwidth}{33mm}{{\color{blue}\Large\bfseries #1\par}\vspace{1mm}\textbf{#2}\\[1mm]{\small #3}}}
+\begin{frame}{Ciclo 2: o planejador em quatro camadas}
+  \begin{columns}[T,onlytextwidth]
+    \column{.245\textwidth}\centering
+    \camada{1}{Seleção}{Quem entra no turno: prioridade clínica e atraso, sob orçamento de tempo}
+    \column{.245\textwidth}\centering
+    \camada{2}{Roteamento}{Em que ordem visitar: vizinho mais próximo + 2-opt ou algoritmo genético}
+    \column{.245\textwidth}\centering
+    \camada{3}{Planejamento}{O que fazer em cada parada: domínio PDDL legal, busca A*}
+    \column{.245\textwidth}\centering
+    \camada{4}{Saída}{O roteiro do turno, com as tarefas para marcar}
+  \end{columns}
+  \vspace{5mm}
+  \centering
+  \caixacor{orange}{.94\textwidth}{0pt}{\centering O planejamento nunca muda a ordem: só anda pelas arestas que o roteamento autorizou. Trocar o roteirizador não muda uma linha do domínio.}
+\end{frame}
+
+% 7 — O que o Ciclo 2 descobriu (apresentacao final do Ciclo 2 e docs/06).
+\begin{frame}{Ciclo 2: os experimentos derrubaram a tese inicial}
+  \centering
+  \resultadocor{red}{Falso}{22\% $\rightarrow$ 0\%}{Achar planos que um programa não acha: corrigido, ele acha}\hfill
+  \resultadocor{green}{Verdadeiro}{13 de 13}{Correto: concorda com um planejador externo}\hfill
+  \resultadocor{red}{Falso}{+3,5\%}{Escalar: o ótimo não cabe em turnos grandes}\par
+  \vspace{3mm}
+  \caixa{.88\textwidth}{\centering O que sobreviveu: com \textbf{regras novas}, o planejador se adapta sem mudar código, e a correção manual deixa de valer.}
+\end{frame}
+
+% 8 — Semana 1: o pitch e o que mudou nele.
+\begin{frame}{Semana 1: o pitch}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}O que fizemos\par}
+    \vspace{3mm}
+    \caixaalta{.94\textwidth}{16mm}{Fork do repositório e estudo do planejador herdado}\par
+    \vspace{2mm}
+    \caixaalta{.94\textwidth}{16mm}{Pitch em duas versões: 9 slides, depois 11, reorganizado em problema $\rightarrow$ solução $\rightarrow$ exemplos}\par
+    \vspace{2mm}
+    \caixaalta{.94\textwidth}{16mm}{Pergunta à turma: quais regras da rotina estão faltando?}
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}O que ouvimos e decidimos\par}
+    \vspace{3mm}
+    \caixacor{orange}{.94\textwidth}{16mm}{Deixar problema e solução claros, sem jargão}\par
+    \vspace{2mm}
+    \caixacor{orange}{.94\textwidth}{16mm}{Cada equipe tem regras próprias, e elas mudam}\par
+    \vspace{2mm}
+    \caixacor{green}{.94\textwidth}{16mm}{\textbf{Inovação:} a própria equipe escreve as regras, sem programar}
+  \end{columns}
+\end{frame}
+
+% 9 — O gargalo: uma regra simples vira PDDL espalhado (trechos reais do
+% dominio compilado, so com as linhas quebradas; vem da semana 2).
+\newsavebox{\acaonova}
+\newsavebox{\acaoalterada}
+\begin{frame}[fragile]{O gargalo: uma frase vira PDDL espalhado}
+\begin{lrbox}{\acaonova}\begin{minipage}{5.4cm}\tiny
+\begin{alltt}
+(:action higienizar-maos
+  :parameters (?ag - agente ?n - nivel
+               ?n-1 - nivel)
+  :precondition (and
+    (alcool ?n) (prox ?n-1 ?n)
+    (not (maos-higienizadas ?ag)))
+  :effect (and
+    (maos-higienizadas ?ag)
+    (not (alcool ?n)) (alcool ?n-1)
+    (increase (total-cost) 2)))
+\end{alltt}
+\end{minipage}\end{lrbox}%
+\begin{lrbox}{\acaoalterada}\begin{minipage}{5.6cm}\tiny\setlength{\fboxsep}{1pt}
+\begin{alltt}
+(:action aferir-pressao-arterial
+  :parameters (?ag - agente ?p - paciente
+               ?l - local)
+  :precondition (and
+    (em ?ag ?l) (residencia-de ?p ?l)
+    (visitado ?p) (not (pa-ok ?p))
+    (curso-tecnico-concluido ?ag)
+    (equipamento-disponivel ?ag)
+    (supervisao-ativa ?ag)
+    \colorbox{orange!25}{(maos-higienizadas ?ag)})
+  :effect (and (pa-ok ?p)
+    (pendencia-encaminhamento ?p)
+    (increase (total-cost) 4)))
+\end{alltt}
+\end{minipage}\end{lrbox}%
+  \centering
+  \caixa{.94\textwidth}{\centering ``Higienizar as mãos antes dos procedimentos, gastando uma dose de álcool reposta só na UBS.''}\par
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\small\color{green}\bfseries Uma ação nova\par}
+    \vspace{1mm}
+    \codigo{green}{\usebox{\acaonova}}
+    \column{.48\textwidth}
+    \centering
+    {\small\color{orange}\bfseries Uma das 7 ações alteradas\par}
+    \vspace{1mm}
+    \codigo{orange}{\usebox{\acaoalterada}}
+  \end{columns}
+  \vspace{1mm}
+  \muted{Além disso: uma ação de reposição, três predicados e fatos no problema. Só quem programa consegue.}
+\end{frame}
+
+% ==============================================================================
+\section{Solução}
+% 10 — O fluxo da interface ao planejador (figura da semana 2).
+\begin{frame}[c]{A solução: da regra ao roteiro}
+  \centering
+  \includegraphics[width=.96\textwidth]{../semana-02/figs/01-compilador.pdf}\par
+  \vspace{2mm}
+  \muted{O compilador é determinístico, sem IA: a mesma regra gera sempre o mesmo PDDL. A lei fica travada: as regras só acrescentam exigências.}
+\end{frame}
+
+% 11 — Os sete modelos fixos: cinco da semana 2 e dois da semana 4.
+\begin{frame}{Sete modelos fixos}
+  \centering
+  \modelo{blue}{.20\textwidth}{A. Recurso}{6 doses de álcool, repostas na UBS}\hfill
+  \modelo{blue}{.20\textwidth}{B. Preparo}{Higienizar as mãos}\hfill
+  \modelo{blue}{.20\textwidth}{C. Pré-requisito}{Higienizar antes de aferir a pressão}\hfill
+  \modelo{blue}{.20\textwidth}{D. Consumo}{Cada glicemia gasta 2 algodões}\par
+  \vspace{3mm}
+  \modelo{blue}{.26\textwidth}{E. Exigência}{Suspeita de tuberculose exige N95}\hfill
+  \modelo{green}{.26\textwidth}{F. Alternativa (OU)}{Conferir o aparelho \emph{ou} o kit antes da pressão}\hfill
+  \modelo{green}{.26\textwidth}{G. Período}{Gestantes só de manhã; dia com dois turnos}\par
+  \vspace{3mm}
+  \muted{Em azul, os modelos da semana 2; em verde, os da semana 4. O que não cabe nos modelos fica de fora, em vez de virar um PDDL que ninguém consegue conferir.}
+\end{frame}
+
+% 12 — Pipeline e algoritmos (secao 3 do relatorio).
+\begin{frame}{O que acontece por baixo}
+  \centering
+  \begin{tikzpicture}[node distance=4mm,flow/.style={-{Stealth[length=2mm]},draw=blue!55,line width=.7pt},
+      etapa/.style={draw=blue!50,fill=blue!6,rounded corners=3pt,minimum height=9mm,
+                    text width=19mm,align=center,font=\footnotesize,inner sep=2pt},
+      nova/.style={etapa,draw=green!60,fill=green!8}]
+    \node[etapa] (a) {Seleção};
+    \node[etapa,right=of a] (b) {Rota};
+    \node[nova,right=of b] (c) {Compilação};
+    \node[nova,right=of c] (d) {Busca};
+    \node[nova,right=of d] (e) {Limpeza};
+    \node[etapa,right=of e] (f) {Roteiro};
+    \draw[flow] (a) -- (b); \draw[flow] (b) -- (c); \draw[flow] (c) -- (d);
+    \draw[flow] (d) -- (e); \draw[flow] (e) -- (f);
+  \end{tikzpicture}\par
+  \muted{Em verde, o que este ciclo acrescentou ou refez sobre o pipeline do Ciclo 2.}
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{38mm}{\textbf{Instanciação com poda}\\Descarta a combinação assim que uma precondição fixa falha\\[2mm]{\color{blue}\bfseries 4,7 bilhões $\rightarrow$ 9.449 ações}}
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{38mm}{\textbf{Busca}\\Fast Downward com LM-cut\\[2mm]{\color{blue}\bfseries Janelas: ótimo nas próximas $k=3$ visitas, avançando uma}}
+    \column{.32\textwidth}
+    \centering
+    \caixaalta{.92\textwidth}{38mm}{\textbf{Limpeza}\\Remove ações redundantes do plano\\[2mm]{\color{blue}\bfseries Nunca aumenta o custo}}
+  \end{columns}
+\end{frame}
+
+% 13 — A interface: escrever a regra e receber o roteiro (capturas da semana 2).
+\begin{frame}{A interface: da regra ao roteiro}
+  \begin{columns}[T,onlytextwidth]
+    \column{.52\textwidth}
+    {\color{blue}\bfseries Escrever a regra, conferida ao digitar\par}
+    \vspace{1mm}
+    \captura{width=.74\textwidth}{../semana-02/figs/capturas/regras-formulario-trecho.png}\par
+    \vspace{2mm}
+    {\color{blue}\bfseries O roteiro, com a regra como tarefa\par}
+    \vspace{1mm}
+    \captura{width=.74\textwidth}{../semana-02/figs/capturas/roteiro-visita.png}
+    \column{.45\textwidth}
+    {\color{blue}\bfseries A rota, com a passagem pela UBS\par}
+    \vspace{1mm}
+    \captura{width=.98\textwidth}{../semana-02/figs/capturas/mapa.jpg}\par
+    \vspace{1mm}
+    \muted{Roda localmente: \texttt{python acs.py web}. Abas Regras, Planejar, Antes $\times$ depois e Mapa. Mapa: \copyright\ OpenStreetMap.}
+  \end{columns}
+\end{frame}
+
+% 14 — Extensoes da semana 4: OU, dois turnos e traducao por modelo de linguagem.
+\newsavebox{\codealt}
+\newsavebox{\codeper}
+\begin{frame}[fragile]{Extensões: ``ou'', manhã e tarde, e tradução}
+\begin{lrbox}{\codealt}\begin{minipage}{5.6cm}\scriptsize
+\begin{alltt}
+[[alternativa]]
+nome = "conferencia-do-aparelho"
+preparos = ["conferir-aparelho",
+            "conferir-kit"]
+antes_de = ["pressao"]
+\end{alltt}
+\end{minipage}\end{lrbox}%
+\begin{lrbox}{\codeper}\begin{minipage}{5.6cm}\scriptsize
+\begin{alltt}
+[[periodo]]
+nome = "gestantes-pela-manha"
+marca = "gestante"
+turnos = ["manha"]
+\end{alltt}
+\end{minipage}\end{lrbox}%
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{.5\textwidth}\centering\codigo{green}{\usebox{\codealt}}
+    \column{.5\textwidth}\centering\codigo{green}{\usebox{\codeper}}
+  \end{columns}
+  \vspace{2mm}
+  {\color{blue}\bfseries Tradução opcional: a equipe descreve, o modelo de linguagem propõe, o compilador confere\par}
+  \vspace{1mm}
+  \captura{width=.82\textwidth,trim=200 1733 200 330,clip}{../../relatorio/figuras/interface-traducao.png}\par
+  \vspace{1mm}
+  \muted{A regra vai para o rascunho e é revisada no formulário. O modelo recebe só a descrição, nunca dados de pacientes.}
+\end{frame}
+
+% ==============================================================================
+\section{Avaliação}
+% 15 — Hipoteses finais (secao 2 do relatorio) e desfecho.
+\renewcommand{\arraystretch}{1.35}
+\begin{frame}{Hipóteses, métricas e desfecho}
+  \footnotesize
+  \begin{tabular}{@{}>{\bfseries\color{blue}}p{6mm}>{\raggedright\arraybackslash}p{.50\textwidth}>{\raggedright\arraybackslash}p{.25\textwidth}p{.13\textwidth}@{}}
+    $H_1$ & \textbf{Adaptação:} com regras novas, o planejador não erra sem mudar código; o procedural ajustado erra
+          & Falsos negativos
+          & {\color{green}\bfseries Confirmada}\\
+    $H_2$ & \textbf{Correção:} regras nos modelos, compiladas, equivalem ao PDDL escrito à mão
+          & Mesma estrutura e mesmo custo ótimo
+          & {\color{green}\bfseries Confirmada}\\
+    $H_3$ & \textbf{Esforço:} descrever a regra exige menos linhas que alterar o PDDL
+          & Linhas de TOML contra PDDL alterado
+          & {\color{green}\bfseries Confirmada}\\
+    $H_4$ & \textbf{Viabilidade:} com as regras, o roteiro de 10 pacientes sai em até 120\,s
+          & Minutos a mais no turno e tempo
+          & {\color{green}\bfseries Confirmada}\\
+    $H_5$ & \textbf{Tradução:} um modelo de linguagem converte descrições em regras corretas
+          & Acertos contra um gabarito (meta: 90 a 100\%)
+          & {\color{red}\bfseries Refutada}\\
+  \end{tabular}\par
+  \vspace{2mm}
+  \muted{$H_1$ reproduz, com as nossas regras, a conclusão que sobreviveu no Ciclo 2. Dados sintéticos.}
+\end{frame}
+
+% 16 — H1 e H2.
+\begin{frame}{$H_1$ e $H_2$: adapta-se e está correto}
+  \centering
+  \resultado{Adaptação}{29 de 42}{falsos negativos no procedural; zero no planejador}\hfill
+  \resultado{Equivalência}{24 de 24}{instâncias com o custo ótimo do domínio à mão}\hfill
+  \resultado{Controle}{8 de 8}{alterações de propósito, todas acusadas}\par
+  \vspace{4mm}
+  \muted{$H_2$: as três regras do Ciclo 2, reescritas como modelos, contra o domínio que o outro grupo escreveu à mão. A alternativa conferiu 12 de 12 propriedades; o período respeitou os turnos.}
+\end{frame}
+
+% 17 — H3: esforco, com grafico de barras (Tabela 1 do relatorio).
+\begin{frame}{$H_3$: regras mais curtas que o PDDL}
+  \begin{columns}[c,onlytextwidth]
+    \column{.66\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm]
+      \foreach \i/\vt/\vp/\nm in {0/8/27/lancetas, 1/13/36/termôm., 2/7/13/balança,
+                                  3/18/60/avental, 4/18/60/N95, 5/17/52/luvas, 6/12/41/algodão}{
+        \fill[blue!75] ({\i*1.28},0) rectangle ({\i*1.28+.4},{\vt*.055});
+        \fill[orange!85] ({\i*1.28+.44},0) rectangle ({\i*1.28+.84},{\vp*.055});
+        \node[above,font=\tiny] at ({\i*1.28+.2},{\vt*.055}) {\vt};
+        \node[above,font=\tiny] at ({\i*1.28+.64},{\vp*.055}) {\vp};
+        \node[below,font=\scriptsize] at ({\i*1.28+.42},0) {\nm};
+      }
+      \draw[muted,line width=.5pt] (-.2,0) -- (8.5,0);
+      \fill[blue!75] (0,3.9) rectangle ++(.3,.2);
+      \node[right,font=\small] at (.35,4.0) {TOML escrito};
+      \fill[orange!85] (2.6,3.9) rectangle ++(.3,.2);
+      \node[right,font=\small] at (2.95,4.0) {PDDL alterado};
+    \end{tikzpicture}\par
+    \muted{Linhas por regra (R1 a R7), sem comentários.}
+    \column{.31\textwidth}
+    \centering
+    \caixaalta{.95\textwidth}{0pt}{\centering{\Large\bfseries\color{blue}$\approx$\,3\par}\vspace{1mm}linhas de PDDL evitadas por cada linha de TOML}\par
+    \vspace{3mm}
+    \caixaalta{.95\textwidth}{0pt}{\centering{\Large\bfseries\color{blue}14 contra 41\par}\vspace{1mm}na alternativa; o período não altera o domínio}
+  \end{columns}
+\end{frame}
+
+% 18 — H4: viabilidade e escala (Tabelas 1 e 2 e Figura 1 do relatorio).
+\begin{frame}{$H_4$: o roteiro sai, mas o ótimo não escala}
+  \centering
+  \resultado{Barato}{+1 a 9 min}{por regra, num turno ótimo de 386 min}\hfill
+  \resultado{Rápido}{$\leq$ 0,5 s}{até o primeiro plano do Fast Downward}\hfill
+  \resultado{Janelas}{430 min, 16 s}{com as sete regras e 10 pacientes ($k=3$)}\par
+  \vspace{3mm}
+  \caixacor{orange}{.94\textwidth}{0pt}{\centering\small Provar o ótimo: 31\,s com quatro regras, mais de 120\,s a partir de cinco. O planejador do Ciclo 2 sozinho não termina com sete. Somando a alternativa, o roteiro sai em 149\,s.}
+\end{frame}
+
+% 19 — H5: traducao (Figura 2 do relatorio).
+\begin{frame}{$H_5$: a tradução exige revisão humana}
+  \begin{columns}[c,onlytextwidth]
+    \column{.64\textwidth}
+    \centering
+    \begin{tikzpicture}
+    \begin{axis}[
+        ybar stacked, bar width=8pt, width=\linewidth, height=5.2cm,
+        ymin=0, ymax=3, ytick={0,1,2,3},
+        xtick=data, xticklabels={T1, T2, T3, R1, R2, R3, R4, R5, R6, R7, F, G},
+        xticklabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+        ylabel={chamadas (de 3)}, ylabel style={font=\scriptsize},
+        enlarge x limits=0.06, ymajorgrids, grid style={black!12},
+        legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=3,
+                      draw=none, /tikz/every even column/.append style={column sep=6pt}},
+        legend cell align=left]
+    \addplot[fill=blue!75, draw=blue] coordinates
+        {(1,3) (2,2) (3,0) (4,3) (5,0) (6,2) (7,3) (8,3) (9,0) (10,3) (11,3) (12,3)};
+    \addplot[fill=black!25, draw=black!55] coordinates
+        {(1,0) (2,1) (3,1) (4,0) (5,3) (6,0) (7,0) (8,0) (9,3) (10,0) (11,0) (12,0)};
+    \addplot[fill=red!65, draw=red!80!black] coordinates
+        {(1,0) (2,0) (3,2) (4,0) (5,0) (6,1) (7,0) (8,0) (9,0) (10,0) (11,0) (12,0)};
+    \legend{correta, recusada pela validação, errada e aceita}
+    \end{axis}
+    \end{tikzpicture}\par
+    \muted{12 descrições, 3 chamadas cada, ao \texttt{gemini-3.5-flash-lite}.}
+    \column{.33\textwidth}
+    \centering
+    \caixaalta{.95\textwidth}{0pt}{\centering{\Large\bfseries\color{blue}25 de 36\par}\vspace{1mm}chamadas corretas (69\%)}\par
+    \vspace{2mm}
+    \caixaalta{.95\textwidth}{0pt}{\centering{\Large\bfseries\color{blue}8\par}\vspace{1mm}erradas, recusadas pela validação}\par
+    \vspace{2mm}
+    \caixacor{red}{.95\textwidth}{0pt}{\centering{\Large\bfseries\color{red}3\par}\vspace{1mm}erradas e aceitas, todas mais exigentes que o pedido}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section{Fechamento}
+% 20 — Impacto e transferencia tecnologica (secao 5).
+\begin{frame}{Impacto e caminho até o uso}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Impacto\par}
+    \vspace{2mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{Social}\\A equipe mantém as próprias regras, sem depender de quem programa}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{Econômico}\\Cada regra mostra seu custo em minutos antes de ser adotada}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{LGPD}\\Dados fictícios, execução local; a tradução só recebe o texto da regra}
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Transferência\par}
+    \vspace{2mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{Parceiros}\\Secretarias municipais de saúde e o e-SUS Território}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{Maturidade}\\Entre os níveis 3 e 4: protótipo validado em laboratório}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{17mm}{\textbf{Falta para produção}\\Cadastro do e-SUS, distâncias pelas ruas, uso sem conexão}
+  \end{columns}
+\end{frame}
+
+% 21 — O que mudou no caminho (secao 6 do relatorio).
+\begin{frame}{O que mudou no caminho}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\large\color{red}O que não funcionou\par}
+    \vspace{2mm}
+    \caixacor{red}{.94\textwidth}{13mm}{\small Tese do Ciclo 2: achar planos que um programa comum não acha}\par
+    \vspace{1.5mm}
+    \caixacor{red}{.94\textwidth}{13mm}{\small Instanciação sem poda: não terminava com sete regras}\par
+    \vspace{1.5mm}
+    \caixacor{red}{.94\textwidth}{13mm}{\small Heurística $h_{add}$: turnos até 35\% mais longos}\par
+    \vspace{1.5mm}
+    \caixacor{red}{.94\textwidth}{13mm}{\small Tradutor: 69\% de acertos, abaixo da meta}
+    \column{.48\textwidth}
+    \centering
+    {\large\color{green}O que ficou no lugar\par}
+    \vspace{2mm}
+    \caixacor{green}{.94\textwidth}{13mm}{\small A tese do custo de manutenção, que motivou o compilador}\par
+    \vspace{1.5mm}
+    \caixacor{green}{.94\textwidth}{13mm}{\small Poda: bilhões de combinações viram milhares de ações}\par
+    \vspace{1.5mm}
+    \caixacor{green}{.94\textwidth}{13mm}{\small Fast Downward e janelas, sem esgotar a supervisão}\par
+    \vspace{1.5mm}
+    \caixacor{green}{.94\textwidth}{13mm}{\small Tradução só como sugestão, sempre validada e revisada}
+  \end{columns}
+\end{frame}
+
+% 22 — Limites e proximos passos.
+\begin{frame}{Limites e próximos passos}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Limites\par}
+    \vspace{2mm}
+    \caixaalta{.94\textwidth}{14mm}{O ótimo com muitas regras é desconhecido: as janelas ficam cerca de 5\% acima, por estimativa}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{14mm}{A rota é escolhida só pela distância, sem considerar as regras}\par
+    \vspace{1.5mm}
+    \caixaalta{.94\textwidth}{14mm}{Dados sintéticos; nenhum teste em campo}
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Próximos passos\par}
+    \vspace{2mm}
+    \caixacor{green}{.94\textwidth}{14mm}{\textbf{Conflitos entre regras:} detectar regras que tornam um paciente impossível}\par
+    \vspace{1.5mm}
+    \caixacor{green}{.94\textwidth}{14mm}{\textbf{Replanejar no turno:} paciente ausente, urgência, falta de material}\par
+    \vspace{1.5mm}
+    \caixacor{green}{.94\textwidth}{14mm}{\textbf{Dados reais e usuários:} com uma UBS parceira e aprovação ética}
+  \end{columns}
+\end{frame}
+
+% 23 — Mensagem final e creditos.
+\begin{frame}{Encerramento e créditos}
+  \centering
+  \caixa{.86\textwidth}{\centering\large A equipe escreve a regra; o planejador cumpre a lei e entrega o roteiro.}\par
+  \vspace{6mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Planejador original\par}
+    \vspace{1mm}
+    \textbf{Grupo B -- Ciclo 2}\par
+    \vspace{2mm}
+    Gabriel Pieruccini Knopp\par
+    Arthur Andrade da Silva\par
+    Izadora Candotti de Oliveira
+    \column{.48\textwidth}
+    \centering
+    {\large\color{blue}Compilador, interface e extensões\par}
+    \vspace{1mm}
+    \textbf{Grupo B -- Ciclo 3}\par
+    \vspace{2mm}
+    Luís Macêdo\par
+    Manuela Dalmonte\par
+    Vítor Feijó
+  \end{columns}
+  \vspace{5mm}
+  \muted{\url{https://github.com/vitorsfeijo/PCI-Inovacao-GrupoB}\quad Obrigado!}
+\end{frame}
+
+\end{document}
