@@ -1,0 +1,325 @@
+Saida de `python -m acsplan experimentos` (E1 a E13), reproduzida em 2026-12-03 num clone limpo do
+repositorio: Windows 11, Intel Core Ultra 5 245KF, 16 GB, Python 3.15.2, pyperplan instalado.
+Os numeros desta execucao sao os usados no relatorio tecnico. A execucao original do
+Ciclo 2 esta em saida-experimentos.txt.
+
+==============================================================================
+  E1 - ESCALABILIDADE DAS ESTRATEGIAS DE BUSCA (dominio legal)
+==============================================================================
+  Mediana de 3 sementes por tamanho. '--' = estourou o limite de 25s.
+
+    N   acoes |           A*/h_max |           A*/h_add |               GBFS
+        inst. |     t(s)     custo |     t(s)     custo |     t(s)     custo
+  --------------------------------------------------------------------------
+    4      83 |     0.02       133 |     0.01       133 |     0.01       133
+    5     107 |     0.04       182 |     0.01       182 |     0.02       182
+    6     133 |     0.14       222 |     0.02       222 |     0.03       222
+    7     161 |     0.32       234 |     0.03       234 |     0.03       234
+    8     191 |     0.56       267 |     0.06       290 |     0.12       278
+    9     223 |     0.49       289 |     0.06       326 |     0.09       314
+   10     257 |     1.59       344 |     0.13       391 |     1.08       391
+   11     293 |     1.11       345 |     0.10       404 |     0.20       392
+   12     331 |     2.91       376 |     0.15       441 |     1.12       399
+   13     383 |     3.67       419 |     1.66       488 |     3.87       454
+   14     426 |     4.62       437 |     3.42       491 |     4.20       510
+
+  LEITURA: h_max e admissivel (custo garantidamente minimo) e e a que
+  cresce mais rapido; as satisfacientes sao mais rapidas e entregam
+  planos piores. '*' = alguma semente nao terminou.
+
+==============================================================================
+  E2 - PLANEJAMENTO x EXECUTOR PROCEDURAL
+==============================================================================
+  30 microareas sorteadas com 8 pacientes.
+
+  instancias comparaveis                : 23
+  planejamento achou plano mais barato  : 6
+  empate (o procedural ja era otimo)    : 17
+  procedural melhor que o otimo         : 0   (tem de ser 0: teste de sanidade do h_max)
+  FALSO NEGATIVO do procedural          : 7   (declarou inviavel havendo plano valido)
+  planejamento estourou o limite        : 0
+
+  folga de custo do procedural: media 0.78%, mediana 0.00%, maxima 7.93%
+  maior ganho absoluto: semente 2, 290 -> 267 min (23 min)
+
+  LEITURA: o ganho tipico de custo e pequeno. O resultado que importa
+  sao os falsos negativos, em que o procedural desperdica um recurso
+  escasso por nao antecipar e conclui que o turno e impossivel.
+
+==============================================================================
+  E3 - PROVAS DE INVIABILIDADE
+==============================================================================
+  (a) INVIABILIDADE LOGICA - ACS sem curso tecnico concluido
+      planejamento : SEM PLANO em 0.0002s, 0 nos expandidos
+      motivo       : objetivo inalcancavel (deteccao na relaxacao)
+      procedural   : falhou
+      -> nenhuma acao produz o fato exigido nem no problema relaxado,
+         entao a impossibilidade e demonstrada sem expandir um no.
+
+  (b) INVIABILIDADE DE RECURSO - so 4 janelas de supervisao
+      planejamento : SEM PLANO em 0.1465s, 583 nos expandidos
+      motivo       : espaco de estados exaurido: problema sem solucao
+      procedural   : falhou
+      -> a relaxacao ignora efeitos de remocao e nao 've' o contador
+         baixar; a prova exige exaurir o espaco de estados.
+
+  LEITURA: o planejamento distingue 'nao consegui' de 'e impossivel'.
+  O custo dessa prova depende do TIPO de inviabilidade.
+
+==============================================================================
+  E4 - ROTEIRIZACAO: ALGORITMO GENETICO x VIZINHO MAIS PROXIMO + 2-OPT
+==============================================================================
+  5 microareas por tamanho. Custo em minutos de caminhada,
+  medindo apenas a camada geometrica (a camada logica nao entra aqui).
+
+    N |           nn2opt |               AG |            diferenca
+      |    custo    t(s) |    custo    t(s) |       min          %
+  ------------------------------------------------------------------
+    8 |    106.0    0.00 |    101.0    0.19 |      +5.0      +4.7%
+   12 |    127.8    0.00 |    124.4    0.26 |      +3.4      +2.7%
+   16 |    162.6    0.00 |    139.4    0.34 |     +23.2     +14.3%
+   20 |    183.8    0.00 |    168.8    0.42 |     +15.0      +8.2%
+   30 |    223.6    0.01 |    213.8    0.58 |      +9.8      +4.4%
+
+  LEITURA: o AG encontra rotas mais baratas em todos os tamanhos
+  testados, e a vantagem nao desaparece nas instancias pequenas. A
+  explicacao provavel esta na precedencia: o 2-opt so a respeita
+  RECUSANDO movimentos, o que o prende mais cedo num otimo local,
+  enquanto o AG repara a ordem depois de cruzar e mutar, e por isso
+  explora regioes que o refino local nao alcanca.
+
+  O preco e o tempo: cerca de 1s contra alguns milissegundos. Para um
+  turno planejado uma vez por dia isso e irrelevante, mas e o tipo de
+  medicao que precisa ser refeita antes de generalizar a afirmacao.
+
+==============================================================================
+  E5 - POLITICA DE SELECAO DO TURNO
+==============================================================================
+  12 microareas de 14 pacientes, orcamento de 240 min.
+  Compara o turno completo com o turno selecionado por prioridade
+  clinica e atraso em relacao ao intervalo maximo entre visitas.
+
+  pacientes por turno (media)           : 6.0 de 14
+
+                                          ordem do arquivo    com politica
+  ------------------------------------------------------------------------
+  cobertura dos pacientes em atraso                  37.4%           72.6%
+  cobertura dos de urgencia alta                     50.0%          100.0%
+
+  A coluna 'ordem do arquivo' simula o que acontece quando se corta
+  o turno pelo tamanho sem criterio: pegam-se os N primeiros da lista.
+
+  LEITURA: a politica existe para que o corte do turno nao seja
+  arbitrario. Prioridade e intervalo maximo saem dos dados e passam
+  a decidir quem e atendido, que era a lacuna mais visivel do projeto
+  em relacao ao enunciado.
+
+==============================================================================
+  E6 - CUSTO DA COMPLEXIDADE NORMATIVA: DOMINIO LEGAL x ESTENDIDO
+==============================================================================
+  O dominio estendido acrescenta tres protocolos SINTETICOS
+  (higienizacao, protecao respiratoria e descarte de perfurocortante),
+  cada um com recurso finito. Limite de 20s por execucao.
+
+    N |                      LEGAL |                  ESTENDIDO
+      |   acoes     t(s)     custo |   acoes     t(s)     custo
+  --------------------------------------------------------------
+    3 |      61     0.01     104.0 |     226     1.96     110.5
+    4 |      83     0.03     131.5 |     275     5.13     141.5
+    5 |     107     0.05     171.0 |     324     9.64     183.0
+    6 |     133     0.13     202.0 |     373       --        --
+
+  LEITURA: e o resultado que justifica manter os dois dominios. Cada
+  protocolo acrescentado multiplica o espaco de estados, e a busca
+  otima deixa de ser viavel muito antes. Em producao isso obrigaria a
+  trocar a garantia de otimalidade por busca satisfaciente, o que e
+  uma decisao de engenharia e nao um detalhe de implementacao.
+
+==============================================================================
+  E7 - A OBJECAO MAIS FORTE: E SE O PROCEDURAL FOR CORRIGIDO?
+==============================================================================
+  O executor REATIVO so descobre que falta recurso ao usa-lo. O
+  CORRIGIDO recebe UMA correcao manual dirigida ao unico modo de
+  falha observado: conferir os recursos ao chegar na residencia e
+  desviar ANTES de acionar a supervisao.
+
+  40 microareas de 8 pacientes.
+
+  instancias com plano valido existente  : 40
+  (planejamento sem plano, descartadas)   : 0
+
+                                           REATIVO     CORRIGIDO
+  --------------------------------------------------------------
+  falsos negativos                      9/40 (22%)     0/40 (0%)
+  folga media de custo                       0.77%         0.89%
+  folga maxima de custo                      7.93%         6.97%
+  atingiu o otimo                                          29/40
+
+  LEITURA: este experimento decide o valor do trabalho, e a resposta
+  honesta pode nao ser a que se gostaria. Dois numeros importam:
+  quanto a correcao recupera, e quanto ainda sobra depois dela.
+
+==============================================================================
+  E8 - ABLACAO: DE ONDE VEM A VANTAGEM DO ALGORITMO GENETICO
+==============================================================================
+  O E4 mostrou o AG ganhando em todos os tamanhos, inclusive nos
+  pequenos, onde se esperaria empate. A hipotese levantada la foi
+  que a vantagem viesse da precedencia, que o 2-opt so respeita
+  recusando movimentos. Aqui a precedencia e ligada e desligada.
+
+    N |           SEM precedencia |           COM precedencia
+      |   nn2opt      AG    ganho |   nn2opt      AG    ganho
+  --------------------------------------------------------------
+    8 |     99.1    97.8     1.4% |    106.0    97.8     7.8%
+   16 |    130.4   130.4     0.0% |    155.6   134.6    13.5%
+   30 |    177.2   177.8    -0.3% |    220.1   213.2     3.1%
+
+  LEITURA: se o ganho encolher na coluna da esquerda, a vantagem do
+  AG vinha mesmo da precedencia. Se persistir nas duas colunas, a
+  explicacao dada no E4 estava errada e o 2-opt simplesmente para
+  cedo demais.
+
+==============================================================================
+  E9 - NA PRATICA SE USA BUSCA SATISFACIENTE. O GANHO SOBREVIVE?
+==============================================================================
+  O E6 mostrou que a busca otima deixa de caber quando a
+  complexidade normativa cresce. Em uso real a escolha seria GBFS.
+  A comparacao justa, entao, e GBFS contra o procedural CORRIGIDO,
+  que e a alternativa realista do outro lado.
+
+  instancias comparaveis                     : 25
+  GBFS nao achou plano havendo um            : 0
+  procedural corrigido falhou                : 0
+
+  GBFS acima do otimo (media)                : +4.61%
+  GBFS em relacao ao procedural corrigido    : +3.49%
+  instancias em que GBFS ficou PIOR que ele  : 16/25
+
+  LEITURA: se o GBFS ficar pior que o procedural corrigido, entao na
+  unica configuracao que de fato escalaria o planejamento perde
+  tambem em custo, e o que resta a seu favor e a garantia de achar
+  plano quando existe, mais a declaratividade.
+
+==============================================================================
+  E10 - A CORRECAO MANUAL GENERALIZA PARA REGRAS NOVAS?
+==============================================================================
+  A correcao do E7 foi escrita olhando o dominio LEGAL. Aqui ela e
+  submetida ao dominio ESTENDIDO, que tem tres recursos finitos a
+  mais, SEM receber nenhum ajuste novo: a variante usada confere
+  apenas as fitas, que era tudo o que ela conhecia.
+
+  Os recursos novos sao ESCASSOS de proposito (3 doses de
+  alcool, coletor para 1, 1 mascara(s)). Com
+  folga eles nunca restringiriam e o teste nao mediria nada.
+
+  O planejamento usa GBFS, porque a busca otima nao cabe neste
+  dominio (E6). Achar um plano prova que o turno era exequivel.
+
+    N |  planeja |        REATIVO |  CORRECAO ANTIGA |  CORRECAO NOVA
+      |       ok |    falsos neg. |      falsos neg. |    falsos neg.
+  --------------------------------------------------------------------------
+    4 |       15 |    12/15 (80%) |      12/15 (80%) |      0/15 (0%)
+    5 |       14 |     9/14 (64%) |       9/14 (64%) |      0/14 (0%)
+    6 |       14 |     9/14 (64%) |       9/14 (64%) |      0/14 (0%)
+  --------------------------------------------------------------------------
+  TOT |       43 |    30/43 (70%) |      30/43 (70%) |      0/43 (0%)
+
+  COLUNAS: 'correcao antiga' e a do E7, que so conhece as fitas.
+  'correcao nova' e a mesma ideia reescrita sabendo dos tres
+  recursos acrescentados. O planejamento nao recebeu ajuste algum
+  nos dois casos: ele le as regras do dominio.
+
+  LEITURA: se a correcao antiga falhar e a nova funcionar, entao o
+  executor procedural nao e incapaz, e sim DEPENDENTE de alguem
+  descobrir cada interacao antes de respeita-la. E isso que o
+  planejamento dispensa, e e sobre isso que a conclusao do trabalho
+  deve se apoiar, nao sobre a taxa de falsos negativos isolada.
+
+==============================================================================
+  E11 - BUSCA CEGA x PLANEJAMENTO (dominio legal)
+==============================================================================
+  Todas as estrategias varrem o MESMO modelo declarativo e as
+  mesmas acoes instanciadas. A unica diferenca e a orientacao da
+  busca. 'ucs' e A* com h=0; 'dfs' e profundidade pura.
+
+  Mediana de 3 sementes. '--' = nao concluiu em 25s ou 600000 expansoes.
+  (N) ao lado do custo = so N sementes concluiram. Nesses casos a
+  mediana e sobre um SUBCONJUNTO e nao e comparavel entre colunas.
+
+    N |           A*/h_max |               GBFS |          UCS (h=0) |                DFS
+      |        nos   custo |        nos   custo |        nos   custo |        nos   custo
+  ------------------------------------------------------------------------------------
+    4 |        227     133 |         59     133 |      25510     133 |      16829     159
+    5 |        341     182 |         80     182 |     318629  171(2) |     141341  185(2)
+    6 |        662     222 |        105     222 |         --      -- |         --      --
+    7 |       1275     234 |        121     234 |         --      -- |         --      --
+    8 |       2563     267 |        424     278 |         --      -- |         --      --
+   10 |       4798     344 |       3572     391 |         --      -- |         --      --
+
+  Fator de expansao em relacao ao A*/h_max (mediana por tamanho):
+    ucs  : 112x a 934x
+    dfs  : 74x a 414x
+
+  LEITURA: se a busca cega resolve os mesmos tamanhos, o merito e da
+  modelagem declarativa e nao do planejador, e o trabalho precisa
+  dizer isso. Se ela para antes, a diferenca entre os limites e
+  exatamente o que a tecnologia de planejamento esta comprando.
+
+==============================================================================
+  E12 - VERIFICACAO CRUZADA COM PLANEJADOR DE REFERENCIA (pyperplan)
+==============================================================================
+  Ambos resolvem a MESMA instancia, na variante de custo unitario e
+  sem precondicoes negativas, e ambos em configuracao otima. A
+  comparacao e sobre VIABILIDADE e COMPRIMENTO MINIMO do plano.
+
+  instancia           acoes    nosso  pyperplan  transf.  veredito
+  --------------------------------------------------------------------------
+  n=2 s=1                41       15         15       ok  concordam
+  n=2 s=2                41       10         10       ok  concordam
+  n=2 s=3                41       16         16       ok  concordam
+  n=3 s=1                61       21         21       ok  concordam
+  n=3 s=2                61       17         17       ok  concordam
+  n=3 s=3                61       26         26       ok  concordam
+  n=4 s=1                83       27         27       ok  concordam
+  n=4 s=2                83       24         24       ok  concordam
+  n=4 s=3                83       32         32       ok  concordam
+  sem curso tec.         51sem plano  sem plano       ok  concordam
+  1 supervisao           69sem plano  sem plano       ok  concordam
+  estendido s=1         226       27         27       ok  concordam
+  estendido s=2         226       23         23       ok  concordam
+  --------------------------------------------------------------------------
+  comparacoes conclusivas : 13
+  concordancias           : 13
+  divergencias            : 0
+  transformacao invalida  : 0
+
+  LEITURA: concordancia total. Duas implementacoes independentes,
+  com parsers, groundings e buscas distintos, chegam ao mesmo
+  veredito de viabilidade e ao mesmo comprimento minimo. A maior
+  ameaca a validade do trabalho deixa de estar em aberto.
+
+==============================================================================
+  E13 - REALIMENTACAO: O PASSO 3 REPROVA, O PASSO 2 TENTA DE NOVO
+==============================================================================
+  A falha da primeira rota e forcada do jeito realista: o
+  roteirizador ignora a precedencia clinica (como faria um
+  roteirizador de prateleira) e a camada normativa cobra.
+
+                                    1a rota reprovada    converge   esgotou
+  --------------------------------------------------------------------------
+  roteirizador CEGO a norma           8/45  (  18%)       44/45          1
+  roteirizador CIENTE da norma        0/45  (   0%)       45/45          0
+
+  Das 7 instancias em que a 1a rota foi reprovada, todas as que
+  convergiram precisaram de mediana 2 tentativas, maxima 2.
+
+  CUSTO DA CONFORMIDADE (rota aceita menos rota reprovada):
+    media +0.0 min de deslocamento, minimo +0, maximo +0
+    ou seja, ZERO: a rota que cumpre a norma custa o mesmo
+    numero de minutos. O que muda e a ORDEM, nao a distancia.
+
+  LEITURA: a linha do roteirizador ciente e o resultado que importa.
+  Se nela a primeira rota quase nunca e reprovada, a arquitetura
+  'roteiriza e depois verifica' se sustenta, e o laco e seguranca
+  para quando a camada 2 for trocada por algo que nao conhece a lei.
+
